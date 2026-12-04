@@ -341,24 +341,43 @@ class Cache:
             return self.value
 
 
-def make_handler(cache):
+def make_handler(cache, base_path=""):
+    base = base_path.rstrip("/")
     page = (HERE / "dashboard.html").read_bytes()
+    manifest = (HERE / "manifest.webmanifest").read_bytes()
+    service_worker = (HERE / "sw.js").read_bytes()
+    offline = (HERE / "offline.html").read_bytes()
+    icons = {p.name: p.read_bytes() for p in (HERE / "icons").glob("*.png")}
     logo_path = HERE.parent / "assets" / "nalar-logo.png"
     logo = logo_path.read_bytes() if logo_path.exists() else b""
 
     class Handler(BaseHTTPRequestHandler):
-        def _send(self, code, body, ctype):
+        def _send(self, code, body, ctype, cache_control="no-store", extra=None):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", cache_control)
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
+            for name, value in (extra or {}).items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
 
         def do_GET(self):
             path = self.path.split("?", 1)[0]
+            if base:
+                if path == base:
+                    self.send_response(308)
+                    self.send_header("Location", base + "/")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                if not path.startswith(base + "/"):
+                    self._send(404, b"not found", "text/plain")
+                    return
+                path = path[len(base) :]
+
             if path in ("/", "/index.html"):
                 self._send(200, page, "text/html; charset=utf-8")
             elif path == "/api/status":
@@ -367,8 +386,27 @@ def make_handler(cache):
                     self._send(200, body, "application/json")
                 except Exception as exc:
                     self._send(500, json.dumps({"error": str(exc)}).encode(), "application/json")
+            elif path == "/manifest.webmanifest":
+                self._send(200, manifest, "application/manifest+json", "no-cache")
+            elif path == "/sw.js":
+                scope = (base or "") + "/"
+                self._send(
+                    200,
+                    service_worker,
+                    "text/javascript; charset=utf-8",
+                    "no-cache",
+                    {"Service-Worker-Allowed": scope},
+                )
+            elif path == "/offline.html":
+                self._send(200, offline, "text/html; charset=utf-8", "no-cache")
+            elif path.startswith("/icons/"):
+                name = path[len("/icons/") :]
+                if "/" not in name and name in icons:
+                    self._send(200, icons[name], "image/png", "public, max-age=86400")
+                else:
+                    self._send(404, b"not found", "text/plain")
             elif path == "/logo.png" and logo:
-                self._send(200, logo, "image/png")
+                self._send(200, logo, "image/png", "public, max-age=86400")
             elif path == "/healthz":
                 self._send(200, b"ok", "text/plain")
             else:
@@ -387,14 +425,22 @@ def main():
     ap.add_argument("--serve", action="store_true", help="Jalankan dashboard web")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--base-path", default="", help="Prefix publik dashboard, mis. /monitor")
     args = ap.parse_args()
 
     if not (args.userdata / "statev2.sqlite").exists():
         sys.exit(f"statev2.sqlite tidak ditemukan di {args.userdata}")
 
+    base_path = args.base_path.strip()
+    if base_path and not base_path.startswith("/"):
+        base_path = "/" + base_path
+    base_path = base_path.rstrip("/")
+    if base_path == "/":
+        base_path = ""
+
     if args.serve:
-        server = ThreadingHTTPServer((args.host, args.port), make_handler(Cache(args.userdata)))
-        print(f"Dashboard monitor provider NALAR: http://{args.host}:{args.port}")
+        server = ThreadingHTTPServer((args.host, args.port), make_handler(Cache(args.userdata), base_path))
+        print(f"Dashboard monitor provider NALAR: http://{args.host}:{args.port}{base_path}/")
         try:
             server.serve_forever()
         except KeyboardInterrupt:

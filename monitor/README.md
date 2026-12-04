@@ -18,9 +18,27 @@ python3 nalar_monitor.py --json
 
 # Dashboard web
 python3 nalar_monitor.py --serve --port 8787
+
+# Dashboard di belakang reverse proxy pada path /monitor
+python3 nalar_monitor.py --serve --host 0.0.0.0 --port 8787 --base-path /monitor
 ```
 
 Dashboard: <http://127.0.0.1:8787> — diperbarui otomatis tiap 30 detik.
+
+## PWA di iPhone / iPad / Android
+
+Dashboard ini bisa dipasang sebagai aplikasi (PWA). Syaratnya harus dibuka
+lewat **HTTPS** (atau `localhost` saat testing), bukan `http://IP-VPS:8787`.
+
+- **iPhone / iPad (Safari):** buka dashboard → tombol Bagikan → **Tambah ke Layar Utama**.
+- **Android (Chrome):** buka dashboard → menu ⋮ → **Instal aplikasi** / **Pasang**.
+
+Setelah dipasang, dashboard terbuka tanpa address bar Safari/Chrome dan
+memakai ikon NALAR. Service worker menyimpan tampilan terakhir, jadi saat
+koneksi putus yang tampil adalah status terakhir yang pernah dibaca.
+
+Tidak ada login di dashboard ini. Karena itu jangan buka ke internet publik
+tanpa proteksi; gunakan SSH tunnel, Tailscale, atau pasang auth di reverse proxy.
 
 Jika NALAR berjalan di VPS, buka dari laptop lewat SSH tunnel:
 
@@ -45,6 +63,7 @@ nohup python3 nalar_monitor.py --serve --port 8787 \
 | `--serve` | – | Jalankan dashboard web |
 | `--host` | `127.0.0.1` | Alamat bind dashboard |
 | `--port` | `8787` | Port dashboard |
+| `--base-path` | – | Prefix publik, mis. `/monitor` |
 
 ## Status
 
