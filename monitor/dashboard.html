@@ -1,223 +1,932 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitor Provider · NALAR</title>
+<meta name="description" content="Status provider, kuota, dan aktivitas akun AI NALAR.">
+<meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f1f17">
+<meta name="theme-color" content="#0a100e">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="NALAR">
 <meta name="application-name" content="NALAR Monitor">
+<script>
+  (() => {
+    try {
+      const saved = localStorage.getItem('nalar-monitor-theme');
+      const theme = saved === 'dark' || saved === 'light'
+        ? saved
+        : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      document.documentElement.dataset.theme = theme;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f7f4' : '#0a100e');
+    } catch (_) {
+      document.documentElement.dataset.theme = 'dark';
+    }
+  })();
+</script>
 <style>
   :root {
-    --ink: #0f1f17;
-    --ink-2: #3d5247;
-    --ink-3: #5f7268;
-    --line: #dfe7e2;
-    --paper: #f6f8f6;
+    color-scheme: dark;
+    --bg: #0a100e;
+    --card: #111b17;
+    --card-2: #15221c;
+    --line: #223129;
+    --line-soft: #1a2721;
+    --ink: #e7efe9;
+    --ink-2: #a8b9af;
+    --ink-3: #81948a;
+    --green: #34d399;
+    --green-strong: #6ee7b7;
+    --green-soft: rgba(52, 211, 153, 0.12);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.12);
+    --cyan: #38bdf8;
+    --cyan-soft: rgba(56, 189, 248, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.12);
+    --grey: #9aa8a0;
+    --grey-soft: rgba(154, 168, 160, 0.1);
+    --track: #1b2922;
+    --track-strong: #3b4c43;
+    --chart-ok: #34d399;
+    --chart-fail: #f87171;
+    --row-hover: rgba(52, 211, 153, 0.04);
+    --glow: rgba(52, 211, 153, 0.07);
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.02), 0 20px 48px rgba(0, 0, 0, 0.22);
+    --radius: 16px;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f2f7f4;
     --card: #ffffff;
+    --card-2: #f7faf8;
+    --line: #dbe7e0;
+    --line-soft: #e8f0eb;
+    --ink: #0d1f16;
+    --ink-2: #43604f;
+    --ink-3: #5f7569;
     --green: #047857;
-    --green-soft: #e6f4ee;
-    --amber: #92400e;
-    --amber-soft: #fdf3e2;
+    --green-strong: #065f46;
+    --green-soft: #e4f3ec;
+    --ok: #15803d;
+    --ok-soft: #e7f6ec;
+    --cyan: #0e7490;
+    --cyan-soft: #e3f3f7;
+    --amber: #a16207;
+    --amber-soft: #fdf4e3;
     --red: #b42318;
-    --red-soft: #fdecea;
-    --cyan: #0e6a7f;
-    --cyan-soft: #e3f3f6;
-    --grey: #56635c;
-    --grey-soft: #eef1ef;
+    --red-soft: #fdeceb;
+    --grey: #5d6f65;
+    --grey-soft: #eef3f0;
+    --track: #e8efeb;
+    --track-strong: #c6d5cd;
+    --chart-ok: #059669;
+    --chart-fail: #dc2626;
+    --row-hover: #f7fbf9;
+    --glow: rgba(4, 120, 87, 0.06);
+    --shadow: 0 1px 2px rgba(15, 31, 23, 0.03), 0 18px 40px rgba(15, 31, 23, 0.05);
   }
+
   * { box-sizing: border-box; }
-  html, body { margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
   body {
-    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: var(--ink);
-    background: var(--paper);
+    margin: 0;
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(780px 360px at 72% -8%, var(--glow), transparent 62%);
+    z-index: 0;
+  }
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+  svg { display: block; }
+  ::selection { background: var(--green-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 5px; }
   .num { font-variant-numeric: tabular-nums; }
-  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-  header.top { border-bottom: 1px solid var(--line); background: var(--card); }
-  header.top .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
-  header.top img { width: 30px; height: 30px; }
-  header.top h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
-  header.top .sub { color: var(--ink-3); font-size: 13px; }
-  header.top .spacer { flex: 1; }
-  button.refresh {
-    display: inline-flex; align-items: center; gap: 6px;
-    font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2);
-    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
-    min-height: 36px; padding: 0 12px; cursor: pointer;
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  button.refresh:hover { border-color: #b9cbc1; color: var(--ink); }
-  button.refresh:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-  button.refresh svg { width: 15px; height: 15px; }
-  button.refresh.spin svg { animation: spin 0.8s linear infinite; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 12px;
+    height: calc(58px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) clamp(14px, 2.5vw, 24px) 0;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; flex: none; }
+  .brand-name { font-size: 14.5px; font-weight: 800; letter-spacing: 0.035em; }
+  .brand-chip {
+    font-size: 9.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--green); background: var(--green-soft); border: 1px solid transparent;
+    border-radius: 999px; padding: 3px 7px; line-height: 1; white-space: nowrap;
+  }
+  .top-sep { width: 1px; height: 20px; background: var(--line); flex: none; }
+  .live {
+    display: inline-flex; align-items: center; gap: 7px; flex: none;
+    padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); color: var(--ink-2); font-size: 11.5px; font-weight: 650;
+    white-space: nowrap;
+  }
+  .live i {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--amber);
+    box-shadow: 0 0 0 3px var(--amber-soft); flex: none;
+  }
+  .live[data-state="ok"] i { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .live[data-state="stale"] i { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+  .live[data-state="error"] i { background: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
+  @media (prefers-reduced-motion: no-preference) {
+    .live i { animation: pulse 2.6s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 3px var(--ok-soft); }
+      50% { box-shadow: 0 0 0 7px transparent; }
+    }
+  }
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+    color: var(--ink-2); cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .icon-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn[disabled] { opacity: 0.55; cursor: default; }
+  .icon-btn.spin svg { animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { button.refresh.spin svg { animation: none; } }
-
-  .install { background: var(--green-soft); border-bottom: 1px solid #cfe8dc; }
-  .install[hidden] { display: none; }
-  .install .wrap { display: flex; align-items: center; gap: 10px; padding-top: 10px; padding-bottom: 10px; }
-  .install img { width: 34px; height: 34px; border-radius: 8px; flex: none; }
-  .install-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
-  .install-copy strong { font-size: 13px; color: var(--ink); }
-  button.install-btn {
-    flex: none; font: inherit; font-size: 13px; font-weight: 650; color: #fff;
-    background: var(--green); border: 1px solid var(--green); border-radius: 8px;
-    min-height: 36px; padding: 0 14px; cursor: pointer;
+  .theme-btn .icon-sun { display: block; }
+  .theme-btn .icon-moon { display: none; }
+  :root[data-theme="light"] .theme-btn .icon-sun { display: none; }
+  :root[data-theme="light"] .theme-btn .icon-moon { display: block; }
+  .btn-install {
+    display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px;
+    border: 1px solid var(--green); border-radius: 9px; background: var(--green);
+    color: #04130d; font-size: 12.5px; font-weight: 750; cursor: pointer;
+    transition: filter 0.15s;
   }
-  button.install-btn:hover { background: #036b4e; }
-  button.install-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-  button.install-close {
-    flex: none; background: none; border: 0; color: var(--ink-3);
-    font: 20px/1 ui-sans-serif, system-ui, sans-serif; padding: 6px 8px; cursor: pointer; border-radius: 6px;
+  .btn-install:hover { filter: brightness(1.06); }
+  .btn-install svg { width: 15px; height: 15px; }
+  :root[data-theme="light"] .btn-install { color: #ffffff; }
+
+  /* Shell + sidebar */
+  .shell { display: flex; flex: 1; align-items: flex-start; width: 100%; }
+  .sidebar {
+    position: sticky; top: calc(58px + env(safe-area-inset-top));
+    display: flex; flex-direction: column; flex: none;
+    width: 232px; height: calc(100vh - 58px - env(safe-area-inset-top));
+    padding: 18px 12px 14px; border-right: 1px solid var(--line);
+    background: var(--card);
+    overflow-y: auto;
   }
-  button.install-close:hover { background: rgba(4, 120, 87, 0.08); color: var(--ink); }
-  button.install-close:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+  .nav-label {
+    margin: 14px 10px 5px; font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .nav-label:first-child { margin-top: 2px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    min-height: 39px; padding: 0 10px; border: 0; border-radius: 9px;
+    background: none; color: var(--ink-2); font-size: 13px; font-weight: 600;
+    text-align: left; cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  .nav-link + .nav-link { margin-top: 2px; }
+  .nav-link > svg { width: 17px; height: 17px; color: var(--ink-3); flex: none; }
+  .nav-link:hover { background: var(--card-2); color: var(--ink); }
+  .nav-link.active { background: var(--green-soft); color: var(--green); }
+  .nav-link.active > svg { color: var(--green); }
+  .nav-link .count {
+    margin-left: auto; min-width: 21px; height: 19px; padding: 0 6px;
+    display: inline-grid; place-items: center; border-radius: 999px;
+    background: var(--card-2); border: 1px solid var(--line-soft);
+    color: var(--ink-3); font-size: 10.5px; font-weight: 700;
+  }
+  .nav-link.active .count { border-color: transparent; background: var(--green); color: #04130d; }
+  .nav-link .ext { margin-left: auto; color: var(--ink-3); font-size: 13px; }
+  .side-foot { margin-top: auto; padding-top: 16px; }
+  .side-note {
+    display: flex; align-items: flex-start; gap: 9px;
+    border: 1px solid var(--line-soft); border-radius: 11px; background: var(--card-2);
+    padding: 11px 12px; color: var(--ink-3); font-size: 10.5px; line-height: 1.4;
+  }
+  .side-note svg { width: 14px; height: 14px; color: var(--green); flex: none; margin-top: 1px; }
+  .side-note strong { display: block; color: var(--ink-2); font-size: 11.5px; font-weight: 700; }
 
-  main { flex: 1; padding: 28px 0 40px; }
-  .headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 6px; }
-  .headline h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
-  .headline .stamp { color: var(--ink-3); font-size: 13px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--ink-2); margin: 0 0 20px; padding: 0; list-style: none; }
-  .facts b { color: var(--ink); }
+  /* Main */
+  .main {
+    flex: 1; min-width: 0; width: 100%; max-width: 1240px;
+    margin: 0 auto; padding: 26px clamp(16px, 3vw, 34px) 56px;
+  }
+  section { scroll-margin-top: 78px; }
+  .page-head {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 14px 24px; margin-bottom: 22px;
+  }
+  .eyebrow {
+    display: flex; align-items: center; gap: 7px; margin: 0 0 8px;
+    color: var(--green); font-size: 10.5px; font-weight: 800;
+    letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .eyebrow::before {
+    content: ""; width: 14px; height: 2px; border-radius: 2px; background: var(--green);
+  }
+  h1.page-title {
+    margin: 0; font-size: clamp(24px, 2.7vw, 30px); line-height: 1.12;
+    font-weight: 780; letter-spacing: -0.035em;
+  }
+  .lede { margin: 8px 0 0; max-width: 64ch; color: var(--ink-2); font-size: 13.5px; }
+  .page-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right; }
+  .stamp { color: var(--ink-3); font-size: 11.5px; }
+  .read-only {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: var(--ink-3); font-size: 10.5px; font-weight: 600;
+  }
+  .read-only svg { width: 12px; height: 12px; }
 
-  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  th, td { text-align: left; padding: 12px 14px; vertical-align: top; }
-  th { font-size: 12px; font-weight: 600; color: var(--ink-3); background: #fafcfb; border-bottom: 1px solid var(--line); }
-  tbody tr + tr td { border-top: 1px solid var(--line); }
-  tr.muted { background: #fbfcfb; }
-  tr.muted .name { color: var(--ink-2); }
-  td.when, .runs { white-space: nowrap; }
-  .name { font-weight: 650; }
-  .id { color: var(--ink-3); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; padding: 3px 9px 3px 7px; border-radius: 999px; white-space: nowrap; }
-  .pill svg { width: 13px; height: 13px; }
-  .s-ready { color: var(--green); background: var(--green-soft); }
-  .s-busy { color: var(--cyan); background: var(--cyan-soft); }
-  .s-partial, .s-quota { color: var(--amber); background: var(--amber-soft); }
-  .s-error { color: var(--red); background: var(--red-soft); }
-  .s-unused, .s-disabled { color: var(--grey); background: var(--grey-soft); }
-  .quota { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--amber); }
-  .quota li + li { margin-top: 4px; }
-  .quota .left { font-weight: 700; }
-  .quota .model { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
-  .runs .ok { color: var(--green); font-weight: 650; }
-  .runs .fail { color: var(--red); font-weight: 650; }
-  .runs .zero { color: var(--ink-3); }
-  .small { color: var(--ink-3); font-size: 12px; }
-  .model-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--ink-2); word-break: break-all; }
-  .note { margin-top: 16px; color: var(--ink-3); font-size: 12.5px; max-width: 760px; }
-  .error-box { border: 1px solid #f3c4bf; background: var(--red-soft); color: var(--red); padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; display: none; }
+  .error-box {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 14px;
+    padding: 11px 13px; border: 1px solid rgba(248, 113, 113, 0.35);
+    border-radius: 11px; background: var(--red-soft); color: var(--red);
+    font-size: 12.5px; font-weight: 600;
+  }
+  .error-box svg { width: 15px; height: 15px; flex: none; }
+  .error-box span { flex: 1; min-width: 180px; }
+  .error-box button {
+    min-height: 32px; padding: 0 11px; border: 1px solid currentColor;
+    border-radius: 7px; background: transparent; color: inherit;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .error-box button:hover { background: rgba(248, 113, 113, 0.1); }
 
+  /* Stat cards */
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+    gap: 12px; margin-bottom: 16px;
+  }
+  .stat {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    padding: 14px 15px 13px; border: 1px solid var(--line);
+    border-radius: 14px; background: var(--card); box-shadow: var(--shadow);
+  }
+  .stat-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .stat-icon {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none;
+    border-radius: 8px; background: var(--green-soft); color: var(--green);
+  }
+  .stat-icon svg { width: 14px; height: 14px; }
+  .stat-icon.blue { background: var(--cyan-soft); color: var(--cyan); }
+  .stat-icon.amber { background: var(--amber-soft); color: var(--amber); }
+  .stat-label {
+    min-height: 2.5em;
+    color: var(--ink-3); font-size: 11px; font-weight: 750;
+    letter-spacing: 0.055em; text-transform: uppercase; line-height: 1.25;
+  }
+  .stat-value {
+    display: flex; align-items: baseline; gap: 4px; margin-top: 10px;
+    font-size: 27px; font-weight: 780; letter-spacing: -0.035em; line-height: 1;
+  }
+  .stat-value .unit { color: var(--ink-3); font-size: 13px; font-weight: 650; letter-spacing: 0; }
+  .stat-foot { margin: 7px 0 0; color: var(--ink-3); font-size: 11px; line-height: 1.4; }
+  .stat-foot b { color: var(--ink-2); font-weight: 650; }
+  .stat.is-skeleton .sk { background: var(--card-2); border-radius: 5px; }
+  .stat.is-skeleton .sk + .sk { margin-top: 9px; }
+  .sk.a { width: 44%; height: 10px; }
+  .sk.b { width: 58%; height: 24px; margin-top: 13px; }
+  .sk.c { width: 76%; height: 9px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .stat.is-skeleton { animation: breathe 1.4s ease-in-out infinite; }
+    @keyframes breathe { 50% { opacity: 0.55; } }
+  }
+
+  /* Cards + charts */
+  .chart-grid {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(292px, 0.85fr);
+    gap: 13px; margin-bottom: 38px;
+  }
+  .card {
+    min-width: 0; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--card); box-shadow: var(--shadow);
+  }
+  .chart-card { padding: 17px 18px 15px; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+  .card-head h2 { margin: 0; font-size: 13.5px; font-weight: 720; letter-spacing: -0.01em; }
+  .card-head p { margin: 3px 0 0; color: var(--ink-3); font-size: 11px; }
+  .chip {
+    flex: none; padding: 3px 8px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card-2); color: var(--ink-3);
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  }
+  .bars { display: flex; flex-direction: column; gap: 11px; }
+  .bar-row {
+    display: grid; grid-template-columns: minmax(82px, 122px) minmax(0, 1fr) 54px;
+    align-items: center; gap: 10px;
+  }
+  .bar-name {
+    color: var(--ink-2); font-size: 11.5px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bar-track {
+    display: flex; gap: 2px; height: 11px; border-radius: 999px;
+    background: var(--track); overflow: hidden;
+  }
+  .bar-ok, .bar-fail { height: 100%; border-radius: 999px; transition: width 0.45s ease; }
+  .bar-ok { background: var(--chart-ok); }
+  .bar-fail { background: var(--chart-fail); }
+  .bar-val {
+    color: var(--ink-3); font-size: 11px; text-align: right;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .bar-val b { color: var(--ink-2); font-weight: 700; }
+  .bar-row.zero .bar-name, .bar-row.zero .bar-val { color: var(--ink-3); opacity: 0.72; }
+  .chart-legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+    margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--line-soft);
+    color: var(--ink-3); font-size: 11px;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .legend-dot.ok { background: var(--chart-ok); }
+  .legend-dot.fail { background: var(--chart-fail); }
+  .chart-empty {
+    display: flex; align-items: center; gap: 9px; margin: 0; padding: 18px 4px;
+    color: var(--ink-3); font-size: 11.5px;
+  }
+  .chart-empty svg { width: 16px; height: 16px; color: var(--green); flex: none; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 18px; padding: 2px 0 4px; }
+  .donut {
+    position: relative; width: 128px; height: 128px; flex: none; border-radius: 50%;
+    background: conic-gradient(var(--track) 0 100%);
+  }
+  .donut::after { content: ""; position: absolute; inset: 15px; border-radius: 50%; background: var(--card); }
+  .donut-center {
+    position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .donut-center b { font-size: 22px; font-weight: 780; letter-spacing: -0.04em; line-height: 1; }
+  .donut-center span {
+    margin-top: 4px; color: var(--ink-3); font-size: 9px; font-weight: 750;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .legend { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .legend li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 11.5px; }
+  .legend li .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .legend li b { margin-left: auto; color: var(--ink); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .legend li.muted { color: var(--ink-3); opacity: 0.7; }
+  .legend li.muted b { color: var(--ink-3); }
+
+  /* Sections + table */
+  .section-head {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 6px 18px; margin-bottom: 11px;
+  }
+  .section-head h2 { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -0.025em; }
+  .section-head p { margin: 4px 0 0; color: var(--ink-3); font-size: 11.5px; }
+  .table-card { overflow: hidden; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: left; }
+  th {
+    padding: 10px 15px; background: var(--card-2); border-bottom: 1px solid var(--line);
+    color: var(--ink-3); font-size: 9.5px; font-weight: 750;
+    letter-spacing: 0.08em; text-transform: uppercase; text-align: left; white-space: nowrap;
+  }
+  td { padding: 12px 15px; border-bottom: 1px solid var(--line-soft); vertical-align: top; font-size: 12.5px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--row-hover); }
+  tbody tr.is-muted { background: var(--card-2); }
+  tbody tr.is-muted .provider-name { color: var(--ink-2); }
+  .provider { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .provider-mark {
+    position: relative; display: inline-grid; place-items: center; flex: none;
+    width: 34px; height: 34px; border-radius: 10px;
+    background: var(--green-soft); color: var(--green);
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+  }
+  .provider-mark::after {
+    content: ""; position: absolute; right: -2px; bottom: -2px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--grey); border: 2px solid var(--card);
+  }
+  .provider-mark[data-tone="ready"]::after { background: var(--ok); }
+  .provider-mark[data-tone="busy"]::after { background: var(--cyan); }
+  .provider-mark[data-tone="partial"]::after,
+  .provider-mark[data-tone="quota"]::after { background: var(--amber); }
+  .provider-mark[data-tone="error"]::after { background: var(--red); }
+  .provider-text { min-width: 0; }
+  .provider-name { font-size: 13px; font-weight: 680; line-height: 1.3; }
+  .provider-id {
+    margin-top: 1px; color: var(--ink-3); font-size: 10.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap;
+  }
+  .pill svg { width: 11px; height: 11px; flex: none; }
+  .t-ready { color: var(--ok); background: var(--ok-soft); }
+  .t-busy { color: var(--cyan); background: var(--cyan-soft); }
+  .t-partial, .t-quota { color: var(--amber); background: var(--amber-soft); }
+  .t-error { color: var(--red); background: var(--red-soft); }
+  .t-off { color: var(--grey); background: var(--grey-soft); }
+  .runs { color: var(--ink-3); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .runs b { font-weight: 700; }
+  .runs b.ok { color: var(--ok); }
+  .runs b.fail { color: var(--red); }
+  .when { color: var(--ink-2); font-size: 11.5px; white-space: nowrap; }
+  .model-cell {
+    max-width: 240px; color: var(--ink-3); font-size: 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    word-break: break-word;
+  }
+  .small { margin-top: 4px; color: var(--ink-3); font-size: 10.5px; }
+  .quota-mini { margin: 7px 0 0; padding: 0; list-style: none; }
+  .quota-mini li { display: flex; flex-wrap: wrap; gap: 3px 6px; color: var(--amber); font-size: 10.5px; line-height: 1.45; }
+  .quota-mini li + li { margin-top: 3px; }
+  .quota-mini .model {
+    color: var(--ink-2); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    overflow-wrap: anywhere;
+  }
+  .quota-mini .reset { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .loading-row { padding: 24px 15px; color: var(--ink-3); font-size: 12px; }
+
+  /* Quota cards */
+  .quota-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .quota-card { padding: 15px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+  .quota-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .quota-who { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .quota-dot {
+    width: 8px; height: 8px; flex: none; border-radius: 50%;
+    background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft);
+  }
+  .quota-card.is-off .quota-dot { background: var(--grey); box-shadow: 0 0 0 4px var(--grey-soft); }
+  .quota-name { font-size: 13px; font-weight: 680; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quota-sub { margin-top: 1px; color: var(--ink-3); font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .quota-model { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+  code {
+    padding: 2px 6px; border: 1px solid var(--line-soft); border-radius: 6px;
+    background: var(--card-2); color: var(--ink-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+  }
+  .kind { color: var(--ink-3); font-size: 9.5px; font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase; }
+  .quota-time { display: flex; align-items: baseline; gap: 7px; margin-top: 13px; }
+  .quota-time b {
+    color: var(--amber); font-size: 21px; font-weight: 780;
+    letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums;
+  }
+  .quota-card.is-off .quota-time b { color: var(--grey); }
+  .quota-time span { color: var(--ink-3); font-size: 10.5px; }
+  .meter { height: 5px; margin-top: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .meter i { display: block; height: 100%; border-radius: 999px; background: var(--amber); transition: width 0.4s linear; }
+  .quota-card.is-off .meter i { background: var(--grey); }
+  .quota-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin-top: 8px; color: var(--ink-3); font-size: 10.5px; }
+  .empty {
+    display: flex; align-items: center; gap: 11px;
+    padding: 17px 18px; border: 1px dashed var(--line); border-radius: 14px;
+    background: var(--card); color: var(--ink-3); font-size: 12px;
+  }
+  .empty svg { width: 18px; height: 18px; color: var(--ok); flex: none; }
+  .empty strong { display: block; color: var(--ink-2); font-size: 12.5px; font-weight: 650; }
+
+  #kuota { margin-top: 38px; }
+  .note {
+    margin: 34px 0 0; padding-top: 16px; border-top: 1px solid var(--line-soft);
+    max-width: 82ch; color: var(--ink-3); font-size: 11.5px; line-height: 1.65;
+  }
+  .note b { color: var(--ink-2); font-weight: 650; }
+
+  /* Footer */
+  footer.eco { border-top: 1px solid var(--line-soft); background: var(--bg); padding: 15px clamp(16px, 3vw, 34px); }
+  footer.eco .wrap {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 9px 24px; max-width: 1240px; margin: 0 auto;
+    color: var(--ink-3); font-size: 11px;
+  }
+  .eco-brand { display: flex; align-items: center; gap: 8px; }
+  .eco-brand img { width: 22px; height: 22px; border-radius: 6px; }
+  .eco-brand strong { color: var(--ink); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+  .ver {
+    padding: 1px 6px; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--card); color: var(--ink-3);
+    font: 700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .eco-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px 4px 5px; border: 1px solid var(--line);
+    border-radius: 999px; background: var(--card);
+  }
+  .eco-badge img { width: 16px; height: 16px; border-radius: 50%; }
+  .eco-tag {
+    padding: 2px 6px; border-radius: 999px; background: var(--green); color: #04130d;
+    font-size: 8px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; line-height: 1.3;
+  }
+  :root[data-theme="light"] .eco-tag { color: #ffffff; }
+  .eco-name { color: var(--ink-2); font-size: 10px; font-weight: 700; letter-spacing: -0.01em; }
+
+  /* Install dialog */
+  dialog.install-dialog {
+    width: min(430px, calc(100vw - 28px)); padding: 0;
+    border: 1px solid var(--line); border-radius: 18px;
+    background: var(--card); color: var(--ink);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+  }
+  dialog.install-dialog::backdrop { background: rgba(4, 10, 8, 0.64); }
+  .dialog-body { padding: 20px 20px 18px; }
+  .dialog-head { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 13px; }
+  .dialog-icon {
+    display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none;
+    border-radius: 11px; background: var(--green-soft); color: var(--green);
+  }
+  .dialog-icon img { width: 26px; height: 26px; border-radius: 7px; }
+  .dialog-head h2 { margin: 0; font-size: 16px; font-weight: 750; letter-spacing: -0.02em; }
+  .dialog-head p { margin: 3px 0 0; color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }
+  .dialog-close {
+    display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px;
+    margin-left: auto; padding: 0; border: 0; border-radius: 8px;
+    background: none; color: var(--ink-3); cursor: pointer;
+  }
+  .dialog-close:hover { background: var(--card-2); color: var(--ink); }
+  .dialog-close svg { width: 15px; height: 15px; }
+  .steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .steps li { display: flex; align-items: flex-start; gap: 9px; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
+  .steps > li > b {
+    display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px;
+    border: 1px solid var(--line); border-radius: 50%; background: var(--card-2);
+    color: var(--ink); font-size: 10px; font-weight: 750;
+  }
+  .install-note { margin: 0 0 12px; color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .install-warn {
+    margin: 0 0 12px; padding: 9px 10px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--card-2); color: var(--amber); font-size: 11px; line-height: 1.45;
+  }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .btn-primary, .btn-ghost-sm {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 35px; padding: 0 13px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { border: 1px solid var(--green); background: var(--green); color: #04130d; }
+  :root[data-theme="light"] .btn-primary { color: #ffffff; }
+  .btn-ghost-sm { border: 1px solid var(--line); background: var(--card); color: var(--ink-2); }
+
+  /* Bottom nav */
+  .bottom-nav { display: none; }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .chart-grid { grid-template-columns: minmax(0, 1fr); }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: flex; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line); background: var(--card);
+    }
+    .bottom-nav a, .bottom-nav button {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 9px;
+      background: none; color: var(--ink-3); font-size: 10px; font-weight: 650; cursor: pointer;
+    }
+    .bottom-nav a svg, .bottom-nav button svg { width: 19px; height: 19px; }
+    .icon-btn { width: 44px; height: 44px; }
+    .btn-install { height: 44px; }
+    .brand { min-height: 44px; }
+    .bottom-nav a.active, .bottom-nav button.active { color: var(--green); background: var(--green-soft); }
+    footer.eco { margin-bottom: calc(58px + env(safe-area-inset-bottom)); }
+    .main { padding-bottom: 30px; }
+    .stamp { text-align: left; }
+  }
   @media (max-width: 760px) {
-    header.top .sub { display: none; }
-    thead { display: none; }
+    .table-wrap { overflow: visible; }
     table, tbody, tr, td { display: block; width: 100%; }
-    tbody tr { padding: 12px 14px; }
-    tbody tr + tr { border-top: 1px solid var(--line); }
-    tbody tr + tr td { border-top: 0; }
-    td { padding: 2px 0; }
-    td[data-label]::before { content: attr(data-label) " "; color: var(--ink-3); font-size: 12px; }
-    td.first { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding-bottom: 6px; }
+    thead { display: none; }
+    tbody tr { padding: 13px 15px; border-bottom: 1px solid var(--line-soft); }
+    tbody tr:last-child { border-bottom: 0; }
+    td { padding: 0; border: 0; }
+    td.first { display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 5px; }
+    td + td { margin-top: 3px; }
+    td[data-label]::before {
+      content: attr(data-label) ": ";
+      display: inline; color: var(--ink-3); font-size: 10.5px; font-weight: 600;
+    }
+    .quota-mini { margin-top: 3px; }
+    .table-card { border-radius: 14px; }
   }
-
-  footer.eco { background: var(--card); border-top: 1px solid var(--line); color: #64748b; padding: 14px 0; }
-  footer.eco .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
-  .brand { display: flex; align-items: center; gap: 8px; }
-  .brand img { width: 24px; height: 24px; }
-  .brand strong { color: #1e293b; font-weight: 900; font-size: 14px; letter-spacing: 0.03em; }
-  .ver { font: 700 10px ui-monospace, monospace; padding: 1px 6px; border-radius: 999px; border: 1px solid #a7f3d0; background: #ecfdf5; color: #065f46; }
-  .eco-mid { font-size: 12px; font-weight: 600; color: #475569; }
-  .eco-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(203,213,225,0.8); background: rgba(248,250,252,0.9); }
-  .eco-badge img { width: 14px; height: 14px; }
-  .eco-tag { font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: #fff; background: #059669; padding: 2px 6px; border-radius: 999px; line-height: 1; }
-  .eco-name { font-size: 11px; font-weight: 700; letter-spacing: -0.01em; color: #334155; }
+  @media (max-width: 640px) {
+    .top-sep { display: none; }
+    .brand-chip { display: none; }
+    .live { padding: 7px 9px; font-size: 11px; }
+    .top-actions { gap: 6px; }
+    .btn-install { width: 44px; padding: 0; justify-content: center; }
+    .btn-install span { display: none; }
+    .dialog-close { width: 44px; height: 44px; }
+    .btn-primary, .btn-ghost-sm, .error-box button { min-height: 44px; }
+    .page-meta { align-items: flex-start; text-align: left; }
+    .stats { gap: 9px; }
+    .stat { padding: 12px 12px 11px; }
+    .stat-value { font-size: 24px; }
+    .bar-row { grid-template-columns: minmax(70px, 96px) minmax(0, 1fr) 46px; gap: 8px; }
+    .chart-card { padding: 15px 14px 13px; }
+    .donut-wrap { gap: 15px; }
+    .donut { width: 118px; height: 118px; }
+    .donut::after { inset: 14px; }
+    .section-head h2 { font-size: 16px; }
+    .quota-grid { grid-template-columns: 1fr; }
+    .main { padding-top: 20px; }
+    .page-head { margin-bottom: 18px; }
+  }
+  @media (max-width: 380px) {
+    .brand-name { display: none; }
+    .stats { gap: 8px; }
+    .stat-label { font-size: 9.5px; }
+    .bar-row { grid-template-columns: minmax(62px, 84px) minmax(0, 1fr) 40px; }
+    .bar-val { font-size: 9.5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <img src="logo.png" alt="" width="30" height="30">
-    <div>
-      <h1>Monitor Provider</h1>
+<a class="sr-only" href="#main">Lewati ke konten</a>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="#ringkasan" aria-label="NALAR Monitor, ke ringkasan">
+      <img src="logo.png" alt="" width="28" height="28">
+      <span class="brand-name">NALAR</span>
+      <span class="brand-chip">Monitor</span>
+    </a>
+    <span class="top-sep" aria-hidden="true"></span>
+    <div class="live" id="live" data-state="loading" role="status" aria-live="polite">
+      <i aria-hidden="true"></i><span>Memuat…</span>
     </div>
-    <span class="sub">Status akun AI yang terpasang di NALAR</span>
-    <span class="spacer"></span>
-    <button class="refresh" id="refresh" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-      Muat ulang
-    </button>
-  </div>
-</header>
+    <div class="top-actions">
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Aktifkan tema terang">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button class="btn-install" id="installTop" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        <span>Pasang</span>
+      </button>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Muat ulang status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      </button>
+    </div>
+  </header>
 
-<div class="install" id="install" hidden>
-  <div class="wrap">
-    <img src="icons/icon-192.png" alt="" width="34" height="34">
-    <div class="install-copy">
-      <strong>Pasang di layar utama</strong>
-      <span id="installText">Akses monitor lebih cepat, seperti aplikasi.</span>
-    </div>
-    <button class="install-btn" id="installBtn" type="button">Pasang</button>
-    <button class="install-close" id="installClose" type="button" aria-label="Tutup">×</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <nav aria-label="Navigasi monitor">
+        <p class="nav-label">Monitor</p>
+        <a class="nav-link active" href="#ringkasan" data-nav="ringkasan" aria-current="location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Ringkasan
+        </a>
+        <a class="nav-link" href="#provider" data-nav="provider">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          Provider
+          <span class="count" id="navProviderCount">–</span>
+        </a>
+        <a class="nav-link" href="#kuota" data-nav="kuota">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          Kuota
+          <span class="count" id="navQuotaCount">–</span>
+        </a>
+        <p class="nav-label">Aplikasi</p>
+        <button class="nav-link" id="installNav" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Pasang aplikasi
+        </button>
+        <a class="nav-link" href="https://nalar.bangkit.io" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          Buka NALAR
+          <span class="ext" aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <div class="side-foot">
+        <div class="side-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div><strong>Read-only</strong>Tanpa login · data NALAR</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+      <section id="ringkasan" aria-labelledby="pageTitle">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">Monitor NALAR</p>
+            <h1 class="page-title" id="pageTitle">Status provider</h1>
+            <p class="lede" id="headline">Memuat status provider…</p>
+          </div>
+          <div class="page-meta">
+            <span class="stamp num" id="stamp">Memuat…</span>
+            <span class="read-only">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Read-only · tanpa login
+            </span>
+          </div>
+        </div>
+
+        <div class="error-box" id="err" role="alert" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          <span id="errText"></span>
+          <button id="retry" type="button">Coba lagi</button>
+        </div>
+
+        <div class="stats" id="stats" aria-label="Ringkasan status">
+          <div class="stat is-skeleton" aria-hidden="true"><div class="sk a"></div><div class="sk b"></div><div class="sk c"></div></div>
+          <div class="stat is-skeleton" aria-hidden="true"><div class="sk a"></div><div class="sk b"></div><div class="sk c"></div></div>
+          <div class="stat is-skeleton" aria-hidden="true"><div class="sk a"></div><div class="sk b"></div><div class="sk c"></div></div>
+          <div class="stat is-skeleton" aria-hidden="true"><div class="sk a"></div><div class="sk b"></div><div class="sk c"></div></div>
+        </div>
+
+        <div class="chart-grid">
+          <section class="card chart-card" aria-labelledby="runChartTitle">
+            <div class="card-head">
+              <div>
+                <h2 id="runChartTitle">Run 24 jam</h2>
+                <p>Sukses vs gagal per provider</p>
+              </div>
+              <span class="chip">24 jam</span>
+            </div>
+            <div class="bars" id="runChart" aria-label="Run 24 jam per provider">
+              <p class="chart-empty">Memuat data run…</p>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="legend-dot ok" aria-hidden="true"></i>Sukses</span>
+              <span class="legend-item"><i class="legend-dot fail" aria-hidden="true"></i>Gagal</span>
+            </div>
+          </section>
+
+          <section class="card chart-card" aria-labelledby="donutTitle">
+            <div class="card-head">
+              <div>
+                <h2 id="donutTitle">Status akun</h2>
+                <p>Distribusi seluruh akun</p>
+              </div>
+              <span class="chip" id="donutChip">–</span>
+            </div>
+            <div class="donut-wrap">
+              <div class="donut" id="donut" role="img" aria-label="Memuat distribusi status akun">
+                <div class="donut-center"><b id="donutValue">–</b><span>akun</span></div>
+              </div>
+              <ul class="legend" id="donutLegend"></ul>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="provider" aria-labelledby="providerTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="providerTitle">Provider</h2>
+            <p id="providerMeta">Status per akun yang terpasang di NALAR</p>
+          </div>
+          <span class="chip" id="providerChip">–</span>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table aria-describedby="providerMeta">
+              <caption class="sr-only">Status kuota, run, dan model terakhir per provider NALAR</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Provider</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Run 24 jam</th>
+                  <th scope="col">Run 7 hari</th>
+                  <th scope="col">Sukses terakhir</th>
+                  <th scope="col">Model terakhir</th>
+                </tr>
+              </thead>
+              <tbody id="rows">
+                <tr><td class="loading-row" colspan="6">Memuat status provider…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="note">
+          Waktu reset kuota dihitung dari pesan provider ("Resets in …") ditambah waktu pesan itu muncul.
+          Kuota dianggap pulih lebih awal bila run berikutnya dengan model yang sama di akun itu berhasil.
+          <b>Kuota sebagian</b> berarti baru sebagian model yang terkena; model lain di akun itu masih bisa dipakai.
+          Data dibaca langsung dari database NALAR tanpa mengubah apa pun dan diperbarui tiap 30 detik.
+        </p>
+      </section>
+
+      <section id="kuota" aria-labelledby="quotaTitle">
+        <div class="section-head">
+          <div>
+            <h2 id="quotaTitle">Kuota menunggu reset</h2>
+            <p>Batas yang masih aktif, diurutkan dari reset terdekat</p>
+          </div>
+          <span class="chip" id="quotaChip">–</span>
+        </div>
+        <div class="quota-grid" id="quotaList">
+          <div class="empty">Memuat kuota…</div>
+        </div>
+      </section>
+    </main>
   </div>
+
+  <footer class="eco">
+    <div class="wrap">
+      <div class="eco-brand">
+        <img src="logo.png" alt="NALAR" width="22" height="22">
+        <strong>NALAR</strong>
+        <span class="ver" id="ver">v1</span>
+      </div>
+      <div>Monitor provider · read-only, tanpa login</div>
+      <div class="eco-badge">
+        <img src="icons/icon-192.png" alt="" width="16" height="16">
+        <span class="eco-tag">Bangkit</span>
+        <span class="eco-name">Beruang Ecosystem</span>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="Navigasi bawah">
+    <a href="#ringkasan" data-nav="ringkasan" class="active" aria-current="location">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+      <span>Ringkasan</span>
+    </a>
+    <a href="#provider" data-nav="provider">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Provider</span>
+    </a>
+    <a href="#kuota" data-nav="kuota">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span>Kuota</span>
+    </a>
+    <button id="installBottom" type="button" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+      <span>Pasang</span>
+    </button>
+  </nav>
 </div>
 
-<main>
-  <div class="wrap">
-    <div class="error-box" id="err" role="alert"></div>
-    <div class="headline">
-      <h2 id="headline">Memuat status…</h2>
-      <span class="stamp num" id="stamp"></span>
+<dialog class="install-dialog" id="installDialog" aria-labelledby="installTitle" aria-describedby="installDesc">
+  <div class="dialog-body">
+    <div class="dialog-head">
+      <span class="dialog-icon"><img src="icons/icon-192.png" alt="" width="26" height="26"></span>
+      <div>
+        <h2 id="installTitle">Pasang NALAR Monitor</h2>
+        <p id="installDesc">Buka monitor seperti aplikasi, tanpa address bar.</p>
+      </div>
+      <button class="dialog-close" id="installClose" type="button" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
     </div>
-    <ul class="facts" id="facts"></ul>
-
-    <table aria-describedby="headline">
-      <thead>
-        <tr>
-          <th scope="col">Provider</th>
-          <th scope="col">Status</th>
-          <th scope="col">Run 24 jam</th>
-          <th scope="col">Run 7 hari</th>
-          <th scope="col">Sukses terakhir</th>
-          <th scope="col">Model terakhir</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-
-    <p class="note">
-      Waktu reset kuota dihitung dari pesan provider ("Resets in …") ditambah waktu pesan itu muncul.
-      Kuota dianggap pulih lebih awal bila run berikutnya dengan model yang sama di akun itu berhasil.
-      Status "Kuota sebagian" berarti baru sebagian model yang terkena; model lain di akun itu masih bisa dipakai.
-      Data dibaca langsung dari database NALAR tanpa mengubah apa pun dan diperbarui tiap 30 detik.
-    </p>
-  </div>
-</main>
-
-<footer class="eco">
-  <div class="wrap">
-    <div class="brand">
-      <img src="logo.png" alt="NALAR" width="24" height="24">
-      <strong>NALAR</strong>
-      <span class="ver" id="ver">v1</span>
+    <div id="installIos" hidden>
+      <p class="install-note" id="iosWarn" hidden>Buka halaman ini di <b>Safari</b> untuk memasang di iPhone/iPad.</p>
+      <ol class="steps">
+        <li><b>1</b><span>Ketuk ikon <b>Bagikan</b> di toolbar Safari.</span></li>
+        <li><b>2</b><span>Gulir dan pilih <b>Tambah ke Layar Utama</b>.</span></li>
+        <li><b>3</b><span>Ketuk <b>Tambah</b>. Ikon NALAR muncul di layar utama.</span></li>
+      </ol>
     </div>
-    <div class="eco-mid">Monitor provider · kuota, run, dan aktivitas akun AI</div>
-    <div class="eco-badge">
-      <img src="logo.png" alt="" width="14" height="14">
-      <span class="eco-tag">Bangkit</span>
-      <span class="eco-name">Beruang Ecosystem</span>
+    <div id="installGeneric" hidden>
+      <p class="install-note">Pasang monitor sebagai aplikasi supaya bisa dibuka langsung dari layar utama dan tetap menampilkan status terakhir saat koneksi putus.</p>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn-ghost-sm" id="installCancel" type="button">Nanti</button>
+      <button class="btn-primary" id="installPrompt" type="button" hidden>Pasang sekarang</button>
     </div>
   </div>
-</footer>
+</dialog>
 
 <script>
 const ICONS = {
@@ -227,160 +936,466 @@ const ICONS = {
   quota: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   error: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   unused: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>',
-  disabled: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>'
+  disabled: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  check: '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+  minus: '<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'
 };
-const LABEL = { ready: 'Siap', busy: 'Sedang dipakai', partial: 'Kuota sebagian', quota: 'Kuota habis', error: 'Gagal terakhir', unused: 'Belum dipakai', disabled: 'Nonaktif' };
+const LABEL = {
+  ready: 'Siap',
+  busy: 'Sedang dipakai',
+  partial: 'Kuota sebagian',
+  quota: 'Kuota habis',
+  error: 'Gagal terakhir',
+  unused: 'Belum dipakai',
+  disabled: 'Nonaktif'
+};
+const TONE = {
+  ready: 'ready', busy: 'busy', partial: 'partial', quota: 'quota',
+  error: 'error', unused: 'off', disabled: 'off'
+};
 const KIND = { individual: 'Kuota individu', third_party: 'Kuota pihak ketiga' };
-const fmt = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const fmt = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+});
+const number = new Intl.NumberFormat('id-ID');
 let data = null;
+let lastLoad = 0;
 
-function el(tag, attrs = {}, ...kids) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') n.className = v; else if (k === 'html') n.innerHTML = v; else n.setAttribute(k, v);
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === 'class') node.className = value;
+    else if (key === 'html') node.innerHTML = value;
+    else node.setAttribute(key, value);
   }
-  for (const k of kids) if (k != null) n.append(k);
-  return n;
-}
+  for (const kid of kids) if (kid != null) node.append(kid);
+  return node;
+};
+const svg = (path, extra = '') =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${path}</svg>`;
 const when = (iso) => iso ? fmt.format(new Date(iso)) + ' WIB' : '–';
-function left(ms) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  if (d) return `${d} hari ${h} jam`;
-  if (h) return `${h} jam ${m} mnt`;
-  return `${m} mnt ${s % 60} dtk`;
+
+function compact(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (days) return `${days} hr ${hours} j`;
+  if (hours) return `${hours} j ${minutes} m`;
+  return `${minutes} m ${seconds} d`;
 }
+
 function pill(status) {
-  return el('span', { class: 'pill s-' + status },
-    el('span', { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[status] || ''}</svg>`, style: 'display:inline-flex' }),
+  return el('span', { class: 'pill t-' + (TONE[status] || 'off') },
+    el('span', { html: svg(ICONS[status] || ICONS.unused, 'style="display:inline-flex"') }),
     LABEL[status] || status);
 }
-function runs(w) {
-  const span = el('span', { class: 'runs num' });
-  span.append(el('span', { class: w.completed ? 'ok' : 'zero' }, String(w.completed)), ' ok · ',
-              el('span', { class: w.failed ? 'fail' : 'zero' }, String(w.failed)), ' gagal');
-  return span;
+
+function runs(window) {
+  return el('span', { class: 'runs' },
+    el('b', { class: window.completed ? 'ok' : '' }, number.format(window.completed)), ' sukses · ',
+    el('b', { class: window.failed ? 'fail' : '' }, number.format(window.failed)), ' gagal');
+}
+
+function initials(name) {
+  const clean = String(name || '?').replace(/[^a-z0-9]+/gi, ' ').trim();
+  if (!clean) return '?';
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function statCard({ tone, icon, label, value, unit, foot }) {
+  return el('article', { class: 'stat' },
+    el('div', { class: 'stat-top' },
+      el('span', { class: 'stat-icon ' + (tone || ''), html: svg(ICONS[icon] || ICONS.check) }),
+      el('span', { class: 'stat-label' }, label)),
+    el('div', { class: 'stat-value num' }, number.format(value), unit ? el('span', { class: 'unit' }, unit) : null),
+    el('p', { class: 'stat-foot' }, foot));
+}
+
+function renderStats() {
+  const s = data.summary;
+  const blocked = data.instances.filter((x) => x.quotaBlocks.length);
+  const blockedActive = blocked.filter((x) => x.enabled).length;
+  const blockedOff = blocked.length - blockedActive;
+  const run24 = data.instances.reduce((a, x) => ({
+    completed: a.completed + x.last24h.completed,
+    failed: a.failed + x.last24h.failed
+  }), { completed: 0, failed: 0 });
+  const run7 = data.instances.reduce((a, x) => ({
+    completed: a.completed + x.last7d.completed,
+    failed: a.failed + x.last7d.failed
+  }), { completed: 0, failed: 0 });
+  const pct = s.enabled ? Math.round((s.usable / s.enabled) * 100) : 0;
+  const readyFoot = `${pct}% akun aktif bisa dipakai${s.busy ? ` · ${s.busy} sedang bertugas` : ''}`;
+  const quotaFoot = blocked.length
+    ? `${blockedActive} kuota aktif${blockedOff ? ` · ${blockedOff} nonaktif` : ''}`
+    : 'Semua kuota normal';
+
+  $('stats').replaceChildren(
+    statCard({ tone: '', icon: 'shield', label: 'Bisa dipakai', value: s.usable, unit: '/ ' + s.enabled, foot: readyFoot }),
+    statCard({ tone: 'blue', icon: 'layers', label: 'Akun terpasang', value: s.instances, foot: `${s.enabled} aktif · ${s.instances - s.enabled} nonaktif` }),
+    statCard({ tone: 'amber', icon: 'clock', label: 'Menunggu reset', value: blocked.length, foot: quotaFoot }),
+    statCard({ tone: 'blue', icon: 'zap', label: 'Run 24 jam', value: run24.completed, foot: `${run24.failed} gagal · ${run7.completed} sukses\u00a07\u00a0hari` })
+  );
+}
+
+function renderRunChart() {
+  const rows = [...data.instances].sort((a, b) => {
+    const total = (x) => x.last24h.completed + x.last24h.failed;
+    return total(b) - total(a) || a.displayName.localeCompare(b.displayName);
+  });
+  const max = Math.max(1, ...rows.map((x) => x.last24h.completed + x.last24h.failed));
+  const total = rows.reduce((sum, x) => sum + x.last24h.completed + x.last24h.failed, 0);
+  const bars = $('runChart');
+
+  if (!total) {
+    bars.replaceChildren(el('p', { class: 'chart-empty', html: svg(ICONS.check) + '<span>Belum ada run dalam 24 jam terakhir.</span>' }));
+    return;
+  }
+
+  bars.replaceChildren(...rows.map((x) => {
+    const ok = x.last24h.completed;
+    const fail = x.last24h.failed;
+    const count = ok + fail;
+    const track = el('div', { class: 'bar-track' });
+    if (ok) track.append(el('span', { class: 'bar-ok', style: `width:${(ok / max) * 100}%` }));
+    if (fail) track.append(el('span', { class: 'bar-fail', style: `width:${(fail / max) * 100}%` }));
+    const label = `${x.displayName}: ${ok} sukses, ${fail} gagal dalam 24 jam`;
+    return el('div', { class: 'bar-row' + (count ? '' : ' zero'), role: 'img', 'aria-label': label, title: label },
+      el('span', { class: 'bar-name' }, x.displayName),
+      track,
+      el('span', { class: 'bar-val num', html: `<b>${number.format(ok)}</b> · ${number.format(fail)}` }));
+  }));
+}
+
+function renderDonut() {
+  const s = data.summary;
+  const count = (fn) => data.instances.filter(fn).length;
+  const groups = [
+    { label: 'Siap', color: 'var(--ok)', n: count((x) => x.status === 'ready') },
+    { label: 'Sedang dipakai', color: 'var(--cyan)', n: count((x) => x.status === 'busy') },
+    { label: 'Kuota', color: 'var(--amber)', n: count((x) => x.status === 'partial' || x.status === 'quota') },
+    { label: 'Gagal', color: 'var(--red)', n: count((x) => x.status === 'error') },
+    { label: 'Belum dipakai', color: 'var(--grey)', n: count((x) => x.status === 'unused') },
+    { label: 'Nonaktif', color: 'var(--track-strong)', n: count((x) => x.status === 'disabled') }
+  ];
+  const total = data.instances.length || 1;
+  let cursor = 0;
+  const stops = groups.filter((g) => g.n).map((g) => {
+    const start = (cursor / total) * 100;
+    cursor += g.n;
+    const end = (cursor / total) * 100;
+    return `${g.color} ${start}% ${end}%`;
+  });
+  const donut = $('donut');
+  donut.style.background = stops.length ? `conic-gradient(${stops.join(', ')})` : 'var(--track)';
+  donut.setAttribute('aria-label',
+    `${data.instances.length} akun, ${s.enabled} aktif. ` +
+    groups.map((g) => `${g.label} ${g.n}`).join(', ') + '.');
+  $('donutValue').textContent = String(data.instances.length);
+  $('donutChip').textContent = `${s.enabled} aktif`;
+  $('donutLegend').replaceChildren(...groups.map((g) =>
+    el('li', { class: g.n ? '' : 'muted' },
+      el('i', { class: 'dot', style: `background:${g.color}` }),
+      el('span', {}, g.label),
+      el('b', {}, number.format(g.n)))));
+}
+
+function renderTable() {
+  const now = Date.now();
+  if (!data.instances.length) {
+    $('rows').replaceChildren(el('tr', {},
+      el('td', { colspan: '6' },
+        el('div', { class: 'empty' },
+          el('span', { html: svg(ICONS.unused) }),
+          el('div', {}, el('strong', {}, 'Belum ada provider terpasang'), 'Tambahkan provider lewat pengaturan NALAR, lalu muat ulang.')))));
+    return;
+  }
+  const rows = data.instances.map((x) => {
+    const statusCell = el('td', { 'data-label': 'Status' }, pill(x.status));
+    if (x.running) statusCell.append(el('div', { class: 'small num' }, `${x.running} run berjalan`));
+    if (x.quotaBlocks.length) {
+      const list = el('ul', { class: 'quota-mini' });
+      for (const block of x.quotaBlocks) {
+        list.append(el('li', {},
+          el('span', { class: 'model' }, block.model || 'semua model'),
+          el('span', { class: 'reset' },
+            '· reset ', el('span', { 'data-reset': block.resetAt, 'data-format': 'compact' }, compact(new Date(block.resetAt) - now)),
+            ` (${when(block.resetAt)})`)));
+      }
+      statusCell.append(list);
+    }
+
+    return el('tr', { class: x.enabled ? '' : 'is-muted' },
+      el('td', { class: 'first' },
+        el('div', { class: 'provider' },
+          el('span', { class: 'provider-mark', 'data-tone': TONE[x.status] || 'off', 'aria-hidden': 'true' }, initials(x.displayName)),
+          el('div', { class: 'provider-text' },
+            el('div', { class: 'provider-name' }, x.displayName),
+            el('div', { class: 'provider-id' }, x.id + (x.registered ? '' : ' · tidak terdaftar'))))),
+      statusCell,
+      el('td', { 'data-label': '24 jam' }, runs(x.last24h)),
+      el('td', { 'data-label': '7 hari' }, runs(x.last7d)),
+      el('td', { 'data-label': 'Sukses terakhir' }, el('span', { class: 'when num' }, when(x.lastSuccessAt))),
+      el('td', { 'data-label': 'Model terakhir' }, el('span', { class: 'model-cell' }, x.lastModel || '–')));
+  });
+  $('rows').replaceChildren(...rows);
+}
+
+function renderQuota() {
+  const now = Date.now();
+  const blocks = [];
+  for (const instance of data.instances) {
+    for (const block of instance.quotaBlocks) blocks.push({ ...block, instance });
+  }
+  blocks.sort((a, b) => new Date(a.resetAt) - new Date(b.resetAt));
+
+  $('quotaChip').textContent = blocks.length ? `${blocks.length} batas` : 'normal';
+  if (!blocks.length) {
+    $('quotaList').replaceChildren(el('div', { class: 'empty' },
+      el('span', { html: svg(ICONS.check) }),
+      el('div', {}, el('strong', {}, 'Tidak ada kuota yang menunggu reset'), 'Semua akun bisa dipakai.')));
+    return;
+  }
+
+  $('quotaList').replaceChildren(...blocks.map((block) => {
+    const seen = new Date(block.seenAt).getTime();
+    const reset = new Date(block.resetAt).getTime();
+    const progress = Math.min(100, Math.max(0, ((now - seen) / Math.max(1, reset - seen)) * 100));
+    const off = !block.instance.enabled;
+    const card = el('article', { class: 'quota-card' + (off ? ' is-off' : '') });
+    card.append(
+      el('div', { class: 'quota-top' },
+        el('div', { class: 'quota-who' },
+          el('i', { class: 'quota-dot', 'aria-hidden': 'true' }),
+          el('div', { style: 'min-width:0' },
+            el('div', { class: 'quota-name' }, block.instance.displayName),
+            el('div', { class: 'quota-sub' }, `${block.instance.id} · ${off ? 'nonaktif' : 'aktif'}`))),
+        pill(block.instance.status)),
+      el('div', { class: 'quota-model' },
+        el('code', {}, block.model || 'semua model'),
+        el('span', { class: 'kind' }, KIND[block.kind] || block.kind)),
+      el('div', { class: 'quota-time' },
+        el('b', { 'data-reset': block.resetAt, 'data-format': 'compact' }, compact(reset - now)),
+        el('span', {}, 'menuju reset')),
+      el('div', {
+        class: 'meter', role: 'progressbar', 'aria-label': `Menunggu reset ${block.instance.displayName}`,
+        'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(progress)),
+        'data-meter': '', 'data-seen': block.seenAt, 'data-reset': block.resetAt
+      }, el('i', { style: `width:${progress}%` })),
+      el('div', { class: 'quota-meta' },
+        el('span', {}, 'Reset ' + when(block.resetAt)),
+        el('span', {}, off ? 'Akun nonaktif' : 'Kuota ' + (block.kind === 'third_party' ? 'pihak ketiga' : 'individu'))));
+    return card;
+  }));
 }
 
 function render() {
   if (!data) return;
   const s = data.summary;
-  document.getElementById('headline').textContent = `${s.usable} dari ${s.enabled} provider aktif siap dipakai`;
-  document.getElementById('stamp').textContent = 'Diperbarui ' + when(data.generatedAt);
-  document.getElementById('ver').textContent = data.version;
-  const facts = document.getElementById('facts');
-  const blocked = data.instances.filter((x) => x.enabled && x.quotaBlocks.length).length;
-  facts.replaceChildren(
-    el('li', {}, el('b', { class: 'num' }, String(s.instances)), ' terpasang'),
-    el('li', {}, el('b', { class: 'num' }, String(s.busy)), ' sedang menjalankan tugas'),
-    el('li', {}, el('b', { class: 'num' }, String(blocked)), ' aktif terkena batas kuota' + (s.quotaPartial ? ` (${s.quotaPartial} sebagian)` : '')),
-    el('li', {}, el('b', { class: 'num' }, String(s.instances - s.enabled)), ' dinonaktifkan')
-  );
-  const now = Date.now();
-  const rows = data.instances.map((x) => {
-    const nameCell = el('td', { class: 'first' },
-      el('div', {}, el('div', { class: 'name' }, x.displayName), el('div', { class: 'id' }, x.id + (x.registered ? '' : ' · tidak ada di settings'))));
-    const statusCell = el('td', {}, pill(x.status));
-    if (x.running) statusCell.append(el('div', { class: 'small num' }, `${x.running} run berjalan`));
-    if (x.quotaBlocks.length) {
-      const ul = el('ul', { class: 'quota' });
-      for (const b of x.quotaBlocks) {
-        ul.append(el('li', {},
-          KIND[b.kind] + ' ', el('span', { class: 'model' }, b.model || ''), el('br'),
-          'pulih ', el('span', { class: 'left num', 'data-reset': b.resetAt }, left(new Date(b.resetAt) - now)),
-          el('span', { class: 'small num' }, ' · ' + when(b.resetAt))));
-      }
-      statusCell.append(ul);
-    }
-    const tr = el('tr', { class: x.enabled ? '' : 'muted' },
-      nameCell, statusCell,
-      el('td', { 'data-label': '24 jam:' }, runs(x.last24h)),
-      el('td', { 'data-label': '7 hari:' }, runs(x.last7d)),
-      el('td', { 'data-label': 'Sukses terakhir:', class: 'num when' }, when(x.lastSuccessAt)),
-      el('td', { 'data-label': 'Model:', class: 'model-cell' }, x.lastModel || '–'));
-    return tr;
-  });
-  document.getElementById('rows').replaceChildren(...rows);
+  const blocked = data.instances.filter((x) => x.quotaBlocks.length);
+  $('headline').textContent = `${s.usable} dari ${s.enabled} provider aktif bisa dipakai. Data langsung dari database NALAR.`;
+  $('stamp').textContent = 'Diperbarui ' + when(data.generatedAt);
+  $('ver').textContent = data.version;
+  $('navProviderCount').textContent = String(s.instances);
+  $('navQuotaCount').textContent = String(blocked.length);
+  $('providerMeta').textContent = `${s.instances} akun · ${s.enabled} aktif · ${s.instances - s.enabled} nonaktif`;
+  $('providerChip').textContent = `${s.enabled} aktif`;
+  renderStats();
+  renderRunChart();
+  renderDonut();
+  renderTable();
+  renderQuota();
+  tick();
 }
 
 function tick() {
   const now = Date.now();
-  document.querySelectorAll('[data-reset]').forEach((n) => { n.textContent = left(new Date(n.dataset.reset) - now); });
+  document.querySelectorAll('[data-reset]').forEach((node) => {
+    const ms = new Date(node.dataset.reset).getTime() - now;
+    if (node.dataset.format === 'compact') node.textContent = compact(ms);
+    else node.textContent = compact(ms);
+  });
+  document.querySelectorAll('[data-meter]').forEach((node) => {
+    const seen = new Date(node.dataset.seen).getTime();
+    const reset = new Date(node.dataset.reset).getTime();
+    const progress = Math.min(100, Math.max(0, ((now - seen) / Math.max(1, reset - seen)) * 100));
+    const fill = node.firstElementChild;
+    if (fill) fill.style.width = progress + '%';
+    node.setAttribute('aria-valuenow', String(Math.round(progress)));
+  });
 }
 
-async function load() {
-  const btn = document.getElementById('refresh');
-  const err = document.getElementById('err');
-  btn.classList.add('spin'); btn.disabled = true;
+function setLive(state) {
+  const live = $('live');
+  const narrow = window.matchMedia('(max-width: 480px)').matches;
+  live.dataset.state = state;
+  const text = state === 'ok' ? (narrow ? 'Live' : 'Live · 30 dtk')
+    : state === 'stale' ? (narrow ? 'Data lama' : 'Offline · data terakhir')
+      : state === 'loading' ? 'Memuat…'
+        : 'Terputus';
+  const span = live.querySelector('span');
+  if (span.textContent !== text) span.textContent = text;
+}
+
+let inFlight = false;
+
+async function load(manual = false) {
+  if (inFlight) return;
+  inFlight = true;
+  const btn = $('refresh');
+  if (manual) {
+    btn.classList.add('spin');
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+  }
+  if (!data) setLive('loading');
   try {
     const res = await fetch('api/status', { cache: 'no-store' });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || res.statusText);
-    data = body; err.style.display = 'none'; render();
-  } catch (e) {
-    err.textContent = 'Gagal membaca status provider: ' + e.message;
-    err.style.display = 'block';
+    const stale = res.headers.get('X-Nalar-Cached') === '1';
+    data = body;
+    lastLoad = Date.now();
+    $('err').hidden = true;
+    render();
+    setLive(stale ? 'stale' : 'ok');
+  } catch (error) {
+    $('errText').textContent = error instanceof TypeError
+      ? 'Tidak dapat menghubungi server. Periksa koneksi, lalu coba lagi.'
+      : 'Gagal memperbarui status: ' + error.message;
+    $('err').hidden = false;
+    setLive(data ? 'stale' : 'error');
   } finally {
-    btn.classList.remove('spin'); btn.disabled = false;
+    inFlight = false;
+    if (manual) {
+      btn.classList.remove('spin');
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
   }
 }
 
-document.getElementById('refresh').addEventListener('click', load);
+$('refresh').addEventListener('click', () => load(true));
+$('retry').addEventListener('click', () => load(true));
 load();
-setInterval(load, 30000);
+setInterval(() => load(), 30000);
 setInterval(tick, 1000);
 
-// PWA: pasang di layar utama (Android/Chrome via prompt, iOS via Safari share sheet).
-const installBar = document.getElementById('install');
-const installBtn = document.getElementById('installBtn');
-const installText = document.getElementById('installText');
-const installClose = document.getElementById('installClose');
-let deferredPrompt = null;
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - lastLoad > 30000) load(true);
+});
 
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isIOSBrowser = () => /CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
-
-function installDismissed() {
-  try { return localStorage.getItem('nalar-install-dismissed') === '1'; } catch { return false; }
-}
-
-function showInstall(kind) {
-  if (isStandalone() || installDismissed()) return;
-  installBar.hidden = false;
-  if (kind === 'ios') {
-    installText.textContent = isIOSBrowser()
-      ? 'Buka halaman ini di Safari untuk memasang.'
-      : 'Ketuk Bagikan, lalu "Tambah ke Layar Utama".';
-    installBtn.textContent = 'Cara';
-    installBtn.onclick = () => window.alert(
-      'Di Safari, ketuk ikon Bagikan (kotak dengan panah ke atas), gulir ke bawah, lalu pilih "Tambah ke Layar Utama".'
-    );
-  } else {
-    installText.textContent = 'Akses monitor lebih cepat, seperti aplikasi.';
-    installBtn.textContent = 'Pasang';
-    installBtn.onclick = async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      if (choice.outcome === 'accepted') installBar.hidden = true;
-    };
+// Sorot menu sesuai bagian yang sedang dibaca.
+const navLinks = [...document.querySelectorAll('[data-nav]')];
+function setActive(id) {
+  for (const link of navLinks) {
+    const active = link.dataset.nav === id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
   }
 }
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) setActive(entry.target.id);
+  }, { rootMargin: '-20% 0px -68% 0px', threshold: 0 });
+  for (const id of ['ringkasan', 'provider', 'kuota']) {
+    const section = document.getElementById(id);
+    if (section) observer.observe(section);
+  }
+}
+for (const link of navLinks) {
+  link.addEventListener('click', () => {
+    if (link.dataset.nav) setActive(link.dataset.nav);
+  });
+}
+
+// Tema terang/gelap.
+const themeBtn = $('themeBtn');
+function applyTheme(theme, persist) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.setAttribute('aria-label', theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#f2f7f4' : '#0a100e');
+  if (persist) {
+    try { localStorage.setItem('nalar-monitor-theme', theme); } catch (_) {}
+  }
+}
+applyTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', false);
+themeBtn.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', true);
+});
+
+// PWA: pasang di layar utama.
+const installDialog = $('installDialog');
+const installTop = $('installTop');
+const installNav = $('installNav');
+const installBottom = $('installBottom');
+const installPrompt = $('installPrompt');
+let deferredPrompt = null;
+
+const isStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIOS = () =>
+  /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isIOSOtherBrowser = () => /CriOS|FxiOS|EdgiOS|OPiOS/i.test(navigator.userAgent);
+
+function syncInstallUI() {
+  const available = !isStandalone() && (!!deferredPrompt || isIOS());
+  for (const button of [installTop, installNav, installBottom]) button.hidden = !available;
+}
+
+function openInstall() {
+  const ios = isIOS();
+  $('installTitle').textContent = ios ? 'Pasang di iPhone/iPad' : 'Pasang NALAR Monitor';
+  $('installIos').hidden = !ios;
+  $('installGeneric').hidden = ios;
+  $('iosWarn').hidden = !(ios && isIOSOtherBrowser());
+  installPrompt.hidden = ios || !deferredPrompt;
+  if (typeof installDialog.showModal === 'function') installDialog.showModal();
+  else installDialog.setAttribute('open', '');
+}
+
+function closeInstall() {
+  if (typeof installDialog.close === 'function') installDialog.close();
+  else installDialog.removeAttribute('open');
+}
+
+for (const button of [installTop, installNav, installBottom]) {
+  button.addEventListener('click', openInstall);
+}
+$('installClose').addEventListener('click', closeInstall);
+$('installCancel').addEventListener('click', closeInstall);
+
+installPrompt.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const choice = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  if (choice.outcome === 'accepted') closeInstall();
+  syncInstallUI();
+});
 
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   deferredPrompt = event;
-  showInstall('chromium');
+  syncInstallUI();
 });
-window.addEventListener('appinstalled', () => { installBar.hidden = true; });
-if (isIOS()) showInstall('ios');
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  syncInstallUI();
+  closeInstall();
+});
 
-installClose.addEventListener('click', () => {
-  installBar.hidden = true;
-  try { localStorage.setItem('nalar-install-dismissed', '1'); } catch {}
-});
+syncInstallUI();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

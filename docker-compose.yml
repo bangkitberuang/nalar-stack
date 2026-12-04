@@ -22,6 +22,52 @@ services:
       - coolify
       - nalar_network
 
+  # Dashboard monitor publik (tanpa login) di nalar.bangkit.io/monitor.
+  # Terpisah dari container NALAR supaya restart monitor tidak menyentuh T3.
+  monitor:
+    image: python:3.11-slim
+    container_name: nalar-monitor
+    hostname: nalar-monitor
+    restart: unless-stopped
+    working_dir: /app
+    command:
+      - python3
+      - /app/nalar_monitor.py
+      - --serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8787"
+      - --base-path
+      - /monitor
+    environment:
+      - TZ=Asia/Jakarta
+      - T3CODE_HOME=/data/t3
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./monitor:/app:ro
+      - ./assets/nalar-logo.png:/assets/nalar-logo.png:ro
+      - nalar_data:/data:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8787/monitor/healthz', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - coolify
+
   authelia:
     image: authelia/authelia:4.38
     container_name: nalar-authelia

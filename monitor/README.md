@@ -25,6 +25,32 @@ python3 nalar_monitor.py --serve --host 0.0.0.0 --port 8787 --base-path /monitor
 
 Dashboard: <http://127.0.0.1:8787> — diperbarui otomatis tiap 30 detik.
 
+## Publik di nalar.bangkit.io/monitor
+
+Dashboard ini berjalan sebagai service Docker `monitor` yang terpisah dari
+container NALAR, lalu dipublikasikan lewat Traefik **tanpa login** di:
+
+**<https://nalar.bangkit.io/monitor>**
+
+Siapa pun yang memiliki URL tersebut dapat melihat nama provider, status,
+riwayat run, dan waktu reset kuota. Halaman ini read-only dan tidak bisa
+mengubah NALAR. Supaya tidak diindeks mesin pencari, server mengirim
+`X-Robots-Tag: noindex, nofollow` dan menyajikan `robots.txt` yang melarang
+semua crawler. Kalau suatu saat ingin privat lagi, tambahkan middleware
+`nalar-authelia` pada router `nalar-monitor-https` di `traefik/nalar.yaml`.
+
+Deploy dari host VPS (bukan dari dalam container NALAR):
+
+```bash
+cd /root/nalar-stack
+./deploy.sh
+```
+
+Service `monitor` memakai image `python:3.11-slim`, memasang kode `monitor/`
+secara read-only, dan memasang volume `nalar_data` read-only untuk membaca
+`statev2.sqlite`. Port `8787` hanya terbuka di jaringan Docker `coolify`,
+tidak dipublikasikan ke host.
+
 ## PWA di iPhone / iPad / Android
 
 Dashboard ini bisa dipasang sebagai aplikasi (PWA). Syaratnya harus dibuka
@@ -37,17 +63,19 @@ Setelah dipasang, dashboard terbuka tanpa address bar Safari/Chrome dan
 memakai ikon NALAR. Service worker menyimpan tampilan terakhir, jadi saat
 koneksi putus yang tampil adalah status terakhir yang pernah dibaca.
 
-Tidak ada login di dashboard ini. Karena itu jangan buka ke internet publik
-tanpa proteksi; gunakan SSH tunnel, Tailscale, atau pasang auth di reverse proxy.
+Buka versi HTTPS di atas (bukan `http://IP-VPS:8787`) agar tombol pasang
+muncul. Untuk pengujian lokal di komputer sendiri, `http://localhost:8787`
+juga dianggap aman oleh browser.
 
-Jika NALAR berjalan di VPS, buka dari laptop lewat SSH tunnel:
+Jika hanya ingin melihat dashboard dari laptop tanpa membukanya ke publik,
+gunakan SSH tunnel:
 
 ```bash
 ssh -L 8787:127.0.0.1:8787 root@<vps-nalar>
 # lalu buka http://127.0.0.1:8787 di browser
 ```
 
-Untuk menjalankan terus di latar belakang:
+Untuk menjalankan manual di latar belakang (tanpa Docker):
 
 ```bash
 nohup python3 nalar_monitor.py --serve --port 8787 \

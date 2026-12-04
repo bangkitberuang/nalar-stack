@@ -56,6 +56,27 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # 3. Monitor provider PUBLIK tanpa login (nalar.bangkit.io/monitor)
+    #    Read-only, di luar Authelia. Jangan tambahkan middleware auth di sini
+    #    kecuali ingin menutup akses publik lagi.
+    nalar-monitor-http:
+      entryPoints:
+        - http
+      rule: Host(`nalar.bangkit.io`) && (Path(`/monitor`) || PathPrefix(`/monitor/`))
+      service: nalar-monitor-service
+      priority: 100
+      middlewares:
+        - nalar-redirect-https
+
+    nalar-monitor-https:
+      entryPoints:
+        - https
+      rule: Host(`nalar.bangkit.io`) && (Path(`/monitor`) || PathPrefix(`/monitor/`))
+      service: nalar-monitor-service
+      priority: 100
+      tls:
+        certResolver: letsencrypt
+
   services:
     nalar-authelia-service:
       loadBalancer:
@@ -66,3 +87,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://nalar-engine:3773"
+
+    nalar-monitor-service:
+      loadBalancer:
+        servers:
+          - url: "http://nalar-monitor:8787"

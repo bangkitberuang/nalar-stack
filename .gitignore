@@ -19,6 +19,10 @@ certbot/www/
 npm-debug.log*
 pnpm-debug.log*
 
+# Python
+__pycache__/
+*.pyc
+
 # OS Files
 .DS_Store
 Thumbs.db

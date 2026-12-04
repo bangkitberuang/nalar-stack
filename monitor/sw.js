@@ -1,12 +1,14 @@
 /* NALAR Monitor service worker: app shell + last-known status. */
-const CACHE = 'nalar-monitor-v1';
+const CACHE = 'nalar-monitor-v3';
 const SHELL = [
   './',
   './offline.html',
   './manifest.webmanifest',
   './logo.png',
+  './icons/favicon-32.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png'
 ];
 
@@ -50,11 +52,11 @@ async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response && response.ok) cache.put(request, response.clone());
+    if (response && response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
     const cached = await cache.match(request);
-    if (cached) return cached;
+    if (cached) return markCached(cached);
     if (fallbackUrl) {
       const fallback = await cache.match(fallbackUrl);
       if (fallback) return fallback;
@@ -69,6 +71,16 @@ async function cacheFirst(request) {
   if (cached) return cached;
 
   const response = await fetch(request);
-  if (response && response.ok) cache.put(request, response.clone());
+  if (response && response.ok) await cache.put(request, response.clone());
   return response;
+}
+
+async function markCached(response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Nalar-Cached', '1');
+  return new Response(await response.blob(), {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }

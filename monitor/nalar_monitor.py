@@ -350,6 +350,19 @@ def make_handler(cache, base_path=""):
     icons = {p.name: p.read_bytes() for p in (HERE / "icons").glob("*.png")}
     logo_path = HERE.parent / "assets" / "nalar-logo.png"
     logo = logo_path.read_bytes() if logo_path.exists() else b""
+    robots = b"User-agent: *\nDisallow: /\n"
+    security_headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "X-Robots-Tag": "noindex, nofollow",
+        "X-Frame-Options": "DENY",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Content-Security-Policy": (
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; connect-src 'self'; manifest-src 'self'; "
+            "worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        ),
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code, body, ctype, cache_control="no-store", extra=None):
@@ -357,8 +370,8 @@ def make_handler(cache, base_path=""):
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache_control)
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
+            for name, value in security_headers.items():
+                self.send_header(name, value)
             for name, value in (extra or {}).items():
                 self.send_header(name, value)
             self.end_headers()
@@ -385,9 +398,10 @@ def make_handler(cache, base_path=""):
                     body = json.dumps(cache.get()).encode()
                     self._send(200, body, "application/json")
                 except Exception as exc:
+                    print(f"monitor: status error: {exc}", file=sys.stderr)
                     self._send(500, json.dumps({"error": str(exc)}).encode(), "application/json")
             elif path == "/manifest.webmanifest":
-                self._send(200, manifest, "application/manifest+json", "no-cache")
+                self._send(200, manifest, "application/manifest+json; charset=utf-8", "no-cache")
             elif path == "/sw.js":
                 scope = (base or "") + "/"
                 self._send(
@@ -407,6 +421,10 @@ def make_handler(cache, base_path=""):
                     self._send(404, b"not found", "text/plain")
             elif path == "/logo.png" and logo:
                 self._send(200, logo, "image/png", "public, max-age=86400")
+            elif path == "/favicon.ico" and "favicon-32.png" in icons:
+                self._send(200, icons["favicon-32.png"], "image/png", "public, max-age=86400")
+            elif path == "/robots.txt":
+                self._send(200, robots, "text/plain; charset=utf-8")
             elif path == "/healthz":
                 self._send(200, b"ok", "text/plain")
             else:
