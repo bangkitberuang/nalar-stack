@@ -1263,9 +1263,59 @@ def load_static_assets(base_dir: Path):
     }
 
 
-def make_handler(store: BoardStore, base_path="", authelia_url="", local_dev_admin=False, bind_host="127.0.0.1", auth_verifier=None):
+class StaticAssetCache:
+    TRACKED_FILES = {
+        "page": "dashboard.html",
+        "manifest": "manifest.webmanifest",
+        "sw": "sw.js",
+        "offline": "offline.html",
+    }
+
+    def __init__(self, base_dir: Path):
+        self.base_dir = base_dir
+        self._lock = threading.Lock()
+        self._mtimes = {}
+        self._data = load_static_assets(base_dir)
+        for key, filename in self.TRACKED_FILES.items():
+            fp = base_dir / filename
+            try:
+                st = fp.stat()
+                self._mtimes[key] = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                self._mtimes[key] = None
+
+    def get(self, key: str):
+        filename = self.TRACKED_FILES.get(key)
+        if filename is not None:
+            fp = self.base_dir / filename
+            try:
+                st = fp.stat()
+                sig = (st.st_mtime_ns, st.st_size)
+                with self._lock:
+                    if sig != self._mtimes.get(key):
+                        self._data[key] = fp.read_bytes()
+                        self._mtimes[key] = sig
+                    return self._data[key]
+            except OSError:
+                pass
+        with self._lock:
+            return self._data[key]
+
+    def __getitem__(self, key: str):
+        return self.get(key)
+
+
+def make_handler(
+    store: BoardStore,
+    base_path="",
+    authelia_url="",
+    local_dev_admin=False,
+    bind_host="127.0.0.1",
+    auth_verifier=None,
+    assets_dir: Path = None,
+):
     base = base_path.rstrip("/")
-    assets = load_static_assets(HERE)
+    assets = StaticAssetCache(assets_dir or HERE)
     security_headers = {
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

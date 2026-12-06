@@ -206,6 +206,23 @@ class DevelopmentHubHttpApiTest(unittest.TestCase):
         after_del = json.loads(body.decode("utf-8"))["board"]
         self.assertNotIn(slug, {a["slug"] for a in after_del["apps"]})
 
+    def test_static_asset_hot_reload_on_mtime_change(self):
+        assets_dir = Path(self.tmpdir.name) / "assets_hot"
+        assets_dir.mkdir(parents=True)
+        for name in ("dashboard.html", "manifest.webmanifest", "sw.js", "offline.html"):
+            (assets_dir / name).write_bytes((DEV_DIR / name).read_bytes())
+
+        cache = nd.StaticAssetCache(assets_dir)
+        self.assertIn(b"--st-brainstorm", cache["page"])
+
+        updated_html = cache["page"] + b"\n<!-- hot-reload-marker -->\n"
+        dash_file = assets_dir / "dashboard.html"
+        dash_file.write_bytes(updated_html)
+        st = dash_file.stat()
+        os.utime(dash_file, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
+
+        self.assertIn(b"<!-- hot-reload-marker -->", cache["page"])
+
 
 if __name__ == "__main__":
     unittest.main()
