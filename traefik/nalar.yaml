@@ -10,8 +10,17 @@ http:
 
     nalar-assets-cache:
       headers:
+        customRequestHeaders:
+          # Avoid slow server-side Brotli on ~1MB bundles (t3 serve gzip is ~4x faster on CPU)
+          Accept-Encoding: "gzip"
         customResponseHeaders:
           Cache-Control: "public, max-age=31536000, immutable"
+          Alt-Svc: "clear"
+
+    nalar-no-h3:
+      headers:
+        customResponseHeaders:
+          Alt-Svc: "clear"
 
     nalar-authelia:
       forwardAuth:
@@ -57,6 +66,7 @@ http:
       rule: Host(`nalar.bangkit.io`)
       service: nalar-engine-service
       middlewares:
+        - nalar-no-h3
         - nalar-authelia
       tls:
         certResolver: letsencrypt

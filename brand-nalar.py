@@ -2,10 +2,13 @@
 """Apply full NALAR branding (official logo PNG, wordmarks, favicon, PWA manifest, UI text)."""
 
 import glob
+import hashlib
 import json
 import os
 import re
 import shutil
+import subprocess
+import tempfile
 
 CLIENT_DIR = "/opt/nalar/client"
 LOGO_SRC = "/opt/nalar/assets/nalar-logo.png"
@@ -134,14 +137,14 @@ def patch_js_assets():
         updated = updated.replace('"aria-label":`T3`', '"aria-label":`NALAR`')
         updated = updated.replace("T3 Code", "NALAR")
 
-        # 4. Batch Vite modulepreload bursts (16 per wave + retry) so proxies/firewalls never drop >120 concurrent streams
+        # 4. Batch Vite modulepreload bursts (16 per wave + retry) AND skip any module already packed in nalar-boot-core
         vite_burst_target = (
             'r=o(t.map(t=>{t=A(t,n);let r=s(t),i=M(r);return N(j,r.href,()=>{if(e===void 0){e={all:new Set,styles:new Set};'
             'let t=document.getElementsByTagName(`link`);for(let n=t.length-1;n>=0;n--){let r=t[n];e.all.add(r.href),r.rel===`stylesheet`&&e.styles.add(r.href)}}'
             'if((i?e.styles:e.all).has(r.href))return;let t=document.createElement(`link`);if(t.rel=i?`stylesheet`:k,i||(t.as=`script`),t.crossOrigin=``,t.href=r.href,'
             'a&&t.setAttribute(`nonce`,a),document.head.appendChild(t),i)return new Promise((e,n)=>{t.addEventListener(`load`,e),t.addEventListener(`error`,()=>n(Error(`Unable to preload CSS for ${r}`)))})})}).filter(e=>e!==void 0))'
         )
-        vite_batched_replacement = (
+        vite_batched_prev = (
             'r=(async()=>{if(e===void 0){e={all:new Set,styles:new Set};let l=document.getElementsByTagName(`link`);'
             'for(let c=l.length-1;c>=0;c--){let u=l[c];e.all.add(u.href),u.rel===`stylesheet`&&e.styles.add(u.href)}}'
             'let B=t.length>24?16:t.length,R=[];for(let S=0;S<t.length;S+=B){let E=await o(t.slice(S,S+B).map(t=>{t=A(t,n);let r=s(t),i=M(r);'
@@ -150,8 +153,32 @@ def patch_js_assets():
             'new Promise((res,rej)=>{c.addEventListener(`load`,res),c.addEventListener(`error`,()=>{if(attempt<1){c.remove();setTimeout(()=>l(attempt+1).then(res,rej),120);return}'
             'i?rej(Error(`Unable to preload CSS for ${r}`)):res()}),document.head.appendChild(c)})};return l(0)})}).filter(e=>e!==void 0));R.push(...E)}return R})()'
         )
+        vite_batched_prev_v2 = (
+            'r=(async()=>{if(e===void 0){e={all:new Set,styles:new Set};let l=document.getElementsByTagName(`link`);'
+            'for(let c=l.length-1;c>=0;c--){let u=l[c];e.all.add(u.href),u.rel===`stylesheet`&&e.styles.add(u.href)}}'
+            'let B=t.length>24?16:t.length,R=[];for(let S=0;S<t.length;S+=B){let E=await o(t.slice(S,S+B).map(t=>{t=A(t,n);let r=s(t),i=M(r);'
+            'return N(j,r.href,()=>{if((i?e.styles:e.all).has(r.href)||(window.__NALAR_BUNDLED__&&window.__NALAR_BUNDLED__.has(r.pathname)))return;'
+            'let l=(attempt=0)=>{let c=document.createElement(`link`);'
+            'return c.rel=i?`stylesheet`:k,i||(c.as=`script`),c.crossOrigin=``,c.href=r.href,a&&c.setAttribute(`nonce`,a),'
+            'new Promise((res,rej)=>{c.addEventListener(`load`,res),c.addEventListener(`error`,()=>{if(attempt<1){c.remove();setTimeout(()=>l(attempt+1).then(res,rej),120);return}'
+            'i?rej(Error(`Unable to preload CSS for ${r}`)):res()}),document.head.appendChild(c)})};return l(0)})}).filter(e=>e!==void 0));R.push(...E)}return R})()'
+        )
+        vite_batched_replacement = (
+            'r=(async()=>{if(e===void 0){e={all:new Set,styles:new Set};let l=document.getElementsByTagName(`link`);'
+            'for(let c=l.length-1;c>=0;c--){let u=l[c];e.all.add(u.href),u.rel===`stylesheet`&&e.styles.add(u.href)}}'
+            'let B=t.length>24?16:t.length,R=[];for(let S=0;S<t.length;S+=B){let E=await o(t.slice(S,S+B).map(t=>{t=A(t,n);if(window.__NALAR_BUNDLED__&&window.__NALAR_BUNDLED__.has(t))return;'
+            'let r=s(t),i=M(r);return N(j,r.href,()=>{if((i?e.styles:e.all).has(r.href))return;'
+            'let l=(attempt=0)=>{let c=document.createElement(`link`);'
+            'return c.rel=i?`stylesheet`:k,i||(c.as=`script`),c.crossOrigin=``,c.href=r.href,a&&c.setAttribute(`nonce`,a),'
+            'new Promise((res,rej)=>{c.addEventListener(`load`,res),c.addEventListener(`error`,()=>{if(attempt<1){c.remove();setTimeout(()=>l(attempt+1).then(res,rej),120);return}'
+            'i?rej(Error(`Unable to preload CSS for ${r}`)):res()}),document.head.appendChild(c)})};return l(0)})}).filter(e=>e!==void 0));R.push(...E)}return R})()'
+        )
         if vite_burst_target in updated:
             updated = updated.replace(vite_burst_target, vite_batched_replacement, 1)
+        elif vite_batched_prev in updated:
+            updated = updated.replace(vite_batched_prev, vite_batched_replacement, 1)
+        elif vite_batched_prev_v2 in updated:
+            updated = updated.replace(vite_batched_prev_v2, vite_batched_replacement, 1)
 
         if updated != src:
             with open(path, "w", encoding="utf-8") as f:
@@ -161,9 +188,174 @@ def patch_js_assets():
     print(f"[brand] Patched {patched_files} JS asset files with official NALAR logo & branding")
 
 
+def find_esbuild_package():
+    """Find an esbuild Node package directory for bundling boot dependencies."""
+    candidates = []
+    which_esbuild = shutil.which("esbuild")
+    if which_esbuild:
+        candidates.append(os.path.dirname(os.path.dirname(os.path.realpath(which_esbuild))))
+    try:
+        npm_root = subprocess.check_output(["npm", "root", "-g"], text=True, stderr=subprocess.DEVNULL).strip()
+        if npm_root:
+            candidates.append(os.path.join(npm_root, "esbuild"))
+    except Exception:
+        pass
+    candidates.extend(sorted(glob.glob("/workspace/*/node_modules/esbuild")))
+    candidates.extend(sorted(glob.glob("/workspace/*/*/node_modules/esbuild")))
+    for pkg in candidates:
+        if os.path.isdir(pkg) and os.path.exists(os.path.join(pkg, "lib", "main.js")):
+            return pkg
+    return None
+
+
+def _parse_trailing_exports(js_text):
+    """Extract export destructuring/re-export lists from a Vite/Rolldown ESM chunk."""
+    m = re.search(r"export\s*\{([^}]*)\}\s*;?\s*(?://# sourceMappingURL=.*)?$", js_text)
+    if not m:
+        return None
+    destruct = []
+    reexports = []
+    for idx, item in enumerate(s.strip() for s in m.group(1).split(",") if s.strip()):
+        parts = re.split(r"\s+as\s+", item, maxsplit=1)
+        exp_name = (parts[1] if len(parts) == 2 else parts[0]).strip()
+        local = f"_{idx}"
+        if re.match(r"^[A-Za-z_$][A-Za-z0-9_$]*$", exp_name) and exp_name != "default":
+            destruct.append(f"{exp_name}:{local}")
+            reexports.append(f"{local} as {exp_name}")
+        else:
+            quoted = exp_name if exp_name.startswith('"') else json.dumps(exp_name)
+            destruct.append(f"{quoted}:{local}")
+            reexports.append(f"{local} as {quoted}")
+    return destruct, reexports
+
+
+def pack_boot_bundle():
+    """Bundle all ~195 boot JS chunks into 1 immutable asset + <script type=importmap>."""
+    assets_dir = os.path.join(CLIENT_DIR, "assets")
+    index_html_path = os.path.join(CLIENT_DIR, "index.html")
+    with open(index_html_path, "r", encoding="utf-8") as f:
+        html = f.read()
+
+    m_entry = re.search(r'<script\s+type="module"\s+crossorigin\s+src="/assets/(index-[^"]+\.js)"></script>', html)
+    if not m_entry:
+        print("[brand] Skip boot pack: index-*.js script tag not found")
+        return
+
+    entry_name = m_entry.group(1)
+    entry_path = os.path.join(assets_dir, entry_name)
+    with open(entry_path, "r", encoding="utf-8") as f:
+        entry_src = f.read()
+
+    raw_deps = re.findall(r'"(assets/[^"]+\.js)"', entry_src)
+    boot_list = list(dict.fromkeys(os.path.basename(d) for d in raw_deps if os.path.basename(d) != entry_name))
+    if len(boot_list) < 10:
+        print(f"[brand] Skip boot pack: only {len(boot_list)} boot deps found")
+        return
+
+    esbuild_pkg = find_esbuild_package()
+    if not esbuild_pkg:
+        print("[brand] Skip boot pack: esbuild not found (using batched preload fallback)")
+        return
+
+    parsed_exports = {}
+    hasher = hashlib.sha256()
+    hasher.update(entry_name.encode())
+    for fn in boot_list:
+        p = os.path.join(assets_dir, fn)
+        if not os.path.exists(p):
+            print(f"[brand] Skip boot pack: missing {fn}")
+            return
+        with open(p, "r", encoding="utf-8") as f:
+            txt = f.read()
+        parsed = _parse_trailing_exports(txt)
+        if not parsed:
+            print(f"[brand] Skip boot pack: non-standard export in {fn}")
+            return
+        parsed_exports[fn] = parsed
+        hasher.update(fn.encode())
+        hasher.update(txt.encode("utf-8"))
+
+    bundle_hash = hasher.hexdigest()[:10]
+    bundle_filename = f"nalar-boot-core-{bundle_hash}.js"
+    bundle_path = os.path.join(assets_dir, bundle_filename)
+    bundle_href = f"/assets/{bundle_filename}"
+
+    # Remove stale boot bundles from prior builds
+    for old_bundle in glob.glob(os.path.join(assets_dir, "nalar-boot-core-*.js")):
+        if os.path.basename(old_bundle) != bundle_filename:
+            os.remove(old_bundle)
+
+    if not os.path.exists(bundle_path):
+        entry_code = "\n".join(f'export * as m{i} from "./{fn}";' for i, fn in enumerate(boot_list))
+        build_js = f"""
+const fs = require("fs");
+const path = require("path");
+const esbuild = require({json.dumps(esbuild_pkg)});
+const assetsDir = {json.dumps(assets_dir)};
+const bootSet = new Set({json.dumps(boot_list)});
+esbuild.build({{
+  stdin: {{ contents: {json.dumps(entry_code)}, resolveDir: assetsDir, sourcefile: "nalar-boot-entry.js", loader: "js" }},
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "esnext",
+  outfile: {json.dumps(bundle_path)},
+  plugins: [{{
+    name: "external-non-boot",
+    setup(build) {{
+      build.onResolve({{ filter: /^\\.\\// }}, args => {{
+        const resolved = path.basename(path.resolve(args.resolveDir, args.path));
+        if (bootSet.has(resolved)) return {{ path: path.join(assetsDir, resolved) }};
+        return {{ path: "/assets/" + resolved, external: true }};
+      }});
+    }}
+  }}]
+}}).catch(e => {{ console.error(e); process.exit(1); }});
+"""
+        with tempfile.NamedTemporaryFile("w", suffix=".cjs", delete=False) as tf:
+            tf.write(build_js)
+            tf_path = tf.name
+        try:
+            subprocess.check_call(["node", tf_path])
+        finally:
+            if os.path.exists(tf_path):
+                os.remove(tf_path)
+
+    imports_map = {"nalar-boot-core": bundle_href}
+    bundled_paths = []
+    for i, fn in enumerate(boot_list):
+        destruct, reexports = parsed_exports[fn]
+        shim_js = f'import{{m{i} as m}}from"nalar-boot-core";const{{{",".join(destruct)}}}=m;export{{{",".join(reexports)}}};'
+        data_url = "data:text/javascript," + shim_js.replace("%", "%25").replace("#", "%23").replace("\n", "%0A")
+        url_path = f"/assets/{fn}"
+        imports_map[url_path] = data_url
+        bundled_paths.append(url_path)
+
+    importmap_json = json.dumps({"imports": imports_map}, separators=(",", ":")).replace("</", "<\\/")
+    bundled_set_json = json.dumps(bundled_paths, separators=(",", ":"))
+    pack_block = (
+        "<!-- nalar-boot-pack -->\n"
+        f'    <script type="importmap">{importmap_json}</script>\n'
+        f"    <script>window.__NALAR_BUNDLED__=new Set({bundled_set_json});</script>\n"
+        f'    <link rel="modulepreload" crossorigin href="{bundle_href}" />\n'
+        "    <!-- /nalar-boot-pack -->"
+    )
+
+    html = re.sub(r"\s*<!-- nalar-boot-pack -->.*?<!-- /nalar-boot-pack -->", "", html, flags=re.DOTALL)
+    css_match = re.search(r'<link\s+rel="stylesheet"\s+crossorigin\s+href="/assets/main-[^"]+\.css"\s*/?>', html)
+    anchor = css_match.group(0) if css_match else m_entry.group(0)
+    html = html.replace(anchor, f"{pack_block}\n    {anchor}", 1)
+
+    with open(index_html_path, "w", encoding="utf-8") as f:
+        f.write(html)
+    sz_mb = os.path.getsize(bundle_path) / (1024 * 1024)
+    print(f"[brand] Packed {len(boot_list)} boot JS modules into {bundle_filename} ({sz_mb:.2f} MB)")
+
+
 if __name__ == "__main__":
     install_logo_assets()
+    patch_js_assets()
     patch_index_html()
     patch_manifest()
-    patch_js_assets()
+    pack_boot_bundle()
     print("[brand] Official NALAR rebranding complete.")

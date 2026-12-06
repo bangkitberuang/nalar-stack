@@ -28,8 +28,8 @@ RUN mkdir -p /opt/nalar && \
     ln -sf /opt/nalar/t3 /usr/local/bin/t3 && \
     ln -sf /opt/nalar/t3 /usr/local/bin/nalar
 
-# Pre-install popular AI coding agent CLIs (Claude Code & OpenAI Codex)
-RUN npm install -g @anthropic-ai/claude-code @openai/codex && npm cache clean --force
+# Pre-install popular AI coding agent CLIs (Claude Code & OpenAI Codex) + esbuild for boot chunk packing
+RUN npm install -g @anthropic-ai/claude-code @openai/codex esbuild && npm cache clean --force
 
 # Apply full NALAR branding (official logo PNG, favicon, splash screen, PWA manifest, UI text)
 COPY assets/nalar-logo.png /opt/nalar/assets/nalar-logo.png
