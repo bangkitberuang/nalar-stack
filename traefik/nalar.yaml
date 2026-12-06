@@ -8,6 +8,11 @@ http:
         scheme: https
         permanent: true
 
+    nalar-assets-cache:
+      headers:
+        customResponseHeaders:
+          Cache-Control: "public, max-age=31536000, immutable"
+
     nalar-authelia:
       forwardAuth:
         address: "http://nalar-authelia:9091/api/authz/forward-auth?authelia_url=https%3A%2F%2Fauth.bangkit.io%2F"
@@ -112,10 +117,21 @@ http:
     # 5. Aset statis frontend NALAR (CSS/JS chunk, PWA manifest, ikon) tanpa redirect 302 Authelia
     #    Mencegah error "Unable to preload CSS" saat cache browser/PWA memuat bundle sebelum sesi 2FA aktif.
     #    Halaman utama (/), seluruh API, dan WebSocket tetap terkunci 2FA di nalar-app-https.
+    nalar-assets-https:
+      entryPoints:
+        - https
+      rule: Host(`nalar.bangkit.io`) && PathPrefix(`/assets/`)
+      service: nalar-engine-service
+      priority: 110
+      middlewares:
+        - nalar-assets-cache
+      tls:
+        certResolver: letsencrypt
+
     nalar-static-https:
       entryPoints:
         - https
-      rule: Host(`nalar.bangkit.io`) && (PathPrefix(`/assets/`) || Path(`/manifest.webmanifest`) || Path(`/nalar-logo.png`) || Path(`/apple-touch-icon.png`) || Path(`/favicon.ico`) || Path(`/favicon-16x16.png`) || Path(`/favicon-32x32.png`) || Path(`/icon-192x192.png`) || Path(`/icon-512x512.png`))
+      rule: Host(`nalar.bangkit.io`) && (Path(`/manifest.webmanifest`) || Path(`/nalar-logo.png`) || Path(`/apple-touch-icon.png`) || Path(`/favicon.ico`) || Path(`/favicon-16x16.png`) || Path(`/favicon-32x32.png`) || Path(`/icon-192x192.png`) || Path(`/icon-512x512.png`))
       service: nalar-engine-service
       priority: 100
       tls:

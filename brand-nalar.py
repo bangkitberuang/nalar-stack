@@ -45,6 +45,18 @@ def patch_index_html():
         '<img id="boot-shell-logo" src="/nalar-logo.png" alt="NALAR" />',
     )
 
+    css_files = sorted(glob.glob(os.path.join(CLIENT_DIR, "assets", "main-*.css")))
+    if css_files:
+        css_href = f"/assets/{os.path.basename(css_files[0])}"
+        css_tag = f'<link rel="stylesheet" crossorigin href="{css_href}" />'
+        if css_href not in html:
+            html = re.sub(
+                r'(<script\s+type="module"\s+crossorigin\s+src="/assets/index-[^"]+"></script>)',
+                f"{css_tag}\n    \\1",
+                html,
+                count=1,
+            )
+
     with open(path, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"[brand] Patched {path}")
@@ -121,6 +133,25 @@ def patch_js_assets():
         # 3. Replace any remaining aria-label:`T3` and all visible "T3 Code" display strings -> "NALAR"
         updated = updated.replace('"aria-label":`T3`', '"aria-label":`NALAR`')
         updated = updated.replace("T3 Code", "NALAR")
+
+        # 4. Batch Vite modulepreload bursts (16 per wave + retry) so proxies/firewalls never drop >120 concurrent streams
+        vite_burst_target = (
+            'r=o(t.map(t=>{t=A(t,n);let r=s(t),i=M(r);return N(j,r.href,()=>{if(e===void 0){e={all:new Set,styles:new Set};'
+            'let t=document.getElementsByTagName(`link`);for(let n=t.length-1;n>=0;n--){let r=t[n];e.all.add(r.href),r.rel===`stylesheet`&&e.styles.add(r.href)}}'
+            'if((i?e.styles:e.all).has(r.href))return;let t=document.createElement(`link`);if(t.rel=i?`stylesheet`:k,i||(t.as=`script`),t.crossOrigin=``,t.href=r.href,'
+            'a&&t.setAttribute(`nonce`,a),document.head.appendChild(t),i)return new Promise((e,n)=>{t.addEventListener(`load`,e),t.addEventListener(`error`,()=>n(Error(`Unable to preload CSS for ${r}`)))})})}).filter(e=>e!==void 0))'
+        )
+        vite_batched_replacement = (
+            'r=(async()=>{if(e===void 0){e={all:new Set,styles:new Set};let l=document.getElementsByTagName(`link`);'
+            'for(let c=l.length-1;c>=0;c--){let u=l[c];e.all.add(u.href),u.rel===`stylesheet`&&e.styles.add(u.href)}}'
+            'let B=t.length>24?16:t.length,R=[];for(let S=0;S<t.length;S+=B){let E=await o(t.slice(S,S+B).map(t=>{t=A(t,n);let r=s(t),i=M(r);'
+            'return N(j,r.href,()=>{if((i?e.styles:e.all).has(r.href))return;let l=(attempt=0)=>{let c=document.createElement(`link`);'
+            'return c.rel=i?`stylesheet`:k,i||(c.as=`script`),c.crossOrigin=``,c.href=r.href,a&&c.setAttribute(`nonce`,a),'
+            'new Promise((res,rej)=>{c.addEventListener(`load`,res),c.addEventListener(`error`,()=>{if(attempt<1){c.remove();setTimeout(()=>l(attempt+1).then(res,rej),120);return}'
+            'i?rej(Error(`Unable to preload CSS for ${r}`)):res()}),document.head.appendChild(c)})};return l(0)})}).filter(e=>e!==void 0));R.push(...E)}return R})()'
+        )
+        if vite_burst_target in updated:
+            updated = updated.replace(vite_burst_target, vite_batched_replacement, 1)
 
         if updated != src:
             with open(path, "w", encoding="utf-8") as f:
