@@ -77,7 +77,39 @@ http:
       tls:
         certResolver: letsencrypt
 
-    # 4. Aset statis frontend NALAR (CSS/JS chunk, PWA manifest, ikon) tanpa redirect 302 Authelia
+    # 4. Hybrid NALAR Development Hub (nalar.bangkit.io/development)
+    #    - View publik read-only (/development & /development/api/board) di luar Authelia.
+    #    - Login & endpoint edit (/development/login & /development/api/admin/*) terkunci 2FA Authelia.
+    nalar-development-http:
+      entryPoints:
+        - http
+      rule: Host(`nalar.bangkit.io`) && (Path(`/development`) || PathPrefix(`/development/`))
+      service: nalar-development-service
+      priority: 100
+      middlewares:
+        - nalar-redirect-https
+
+    nalar-development-https:
+      entryPoints:
+        - https
+      rule: Host(`nalar.bangkit.io`) && (Path(`/development`) || PathPrefix(`/development/`))
+      service: nalar-development-service
+      priority: 100
+      tls:
+        certResolver: letsencrypt
+
+    nalar-development-admin-https:
+      entryPoints:
+        - https
+      rule: Host(`nalar.bangkit.io`) && (Path(`/development/login`) || PathPrefix(`/development/api/admin/`))
+      service: nalar-development-service
+      priority: 115
+      middlewares:
+        - nalar-authelia
+      tls:
+        certResolver: letsencrypt
+
+    # 5. Aset statis frontend NALAR (CSS/JS chunk, PWA manifest, ikon) tanpa redirect 302 Authelia
     #    Mencegah error "Unable to preload CSS" saat cache browser/PWA memuat bundle sebelum sesi 2FA aktif.
     #    Halaman utama (/), seluruh API, dan WebSocket tetap terkunci 2FA di nalar-app-https.
     nalar-static-https:
@@ -104,3 +136,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://nalar-monitor:8787"
+
+    nalar-development-service:
+      loadBalancer:
+        servers:
+          - url: "http://nalar-development:8788"

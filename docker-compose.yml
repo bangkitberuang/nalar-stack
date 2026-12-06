@@ -68,6 +68,58 @@ services:
     networks:
       - coolify
 
+  # Hybrid NALAR Development Hub (publik read-only di nalar.bangkit.io/development, edit via Authelia 2FA)
+  development:
+    build: ./development
+    container_name: nalar-development
+    hostname: nalar-development
+    restart: unless-stopped
+    working_dir: /app
+    command:
+      - python3
+      - /app/nalar_development.py
+      - --serve
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8788"
+      - --base-path
+      - /development
+    environment:
+      - TZ=Asia/Jakarta
+      - NALAR_WORKSPACE_DIR=/workspace
+      - T3CODE_HOME=/data/t3
+      - NALAR_DEV_DB=/var/lib/nalar-dev/dev_board.sqlite
+      - NALAR_AUTHELIA_URL=http://nalar-authelia:9091/api/authz/forward-auth?authelia_url=https%3A%2F%2Fauth.bangkit.io%2F
+      - PYTHONDONTWRITEBYTECODE=1
+    volumes:
+      - ./development:/app:ro
+      - ./assets/nalar-logo.png:/assets/nalar-logo.png:ro
+      - ./monitor/icons:/icons:ro
+      - ${HOST_PROJECTS_DIR:-/root}:/workspace:ro
+      - nalar_data:/data:ro
+      - nalar_dev_data:/var/lib/nalar-dev
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8788/development/healthz', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - coolify
+      - nalar_network
+
   authelia:
     image: authelia/authelia:4.38
     container_name: nalar-authelia
@@ -85,6 +137,7 @@ services:
 
 volumes:
   nalar_data:
+  nalar_dev_data:
 
 networks:
   coolify:

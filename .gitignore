@@ -4,6 +4,7 @@
 *.key
 notification.txt
 db.sqlite3
+*.sqlite*
 
 # Authelia private config
 authelia/config/users_database.yml

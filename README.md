@@ -3,6 +3,8 @@
 
 Stack:
 - **`nalar-engine`**: Custom-branded `pingdotgg/t3code` (prebuilt release + branding NALAR + PWA manifest + pre-installed `claude` & `codex` CLIs).
+- **`nalar-monitor`**: Dashboard monitor status provider publik read-only di `https://nalar.bangkit.io/monitor`.
+- **`nalar-development`**: Hybrid Development Hub (`https://nalar.bangkit.io/development`) untuk memantau seluruh aplikasi ekosistem, health/error diagnostik, riwayat Git & NALAR, serta papan Kanban 6 kolom (read-only publik, edit via Authelia 2FA).
 - **`nalar-authelia`**: Authelia v4.38 2FA portal (`auth.bangkit.io`) menggunakan Google Authenticator.
 - **Coolify Traefik (`coolify-proxy`)**: Reverse proxy & SSL Let's Encrypt otomatis via `/data/coolify/proxy/dynamic/nalar.yaml` (tanpa bentrok port 80/443).
 

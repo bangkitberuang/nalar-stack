@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Development Hub - NALAR Engineering Console</title>
+<meta name="description" content="Konsol observabilitas pengembangan aplikasi, riwayat commit Git dan agent NALAR, serta diagnostik HTTP/SSL ekosistem.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  const s = localStorage.getItem('nalar-dev-color-scheme');
+  if (s === 'light' || s === 'dark') document.querySelector('meta[name="color-scheme"]').content = s;
+} catch (_) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NALAR Dev">
+<meta name="application-name" content="NALAR Development Hub">
+<style>
+  :root {
+    color-scheme: light dark;
+    --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --bg: light-dark(#fafafa, #090b0a);
+    --surface-1: light-dark(#ffffff, #101412);
+    --surface-2: light-dark(#f4f5f4, #151a17);
+    --surface-3: light-dark(#ebebea, #1c231f);
+    --glass: light-dark(rgba(255, 255, 255, 0.86), rgba(16, 20, 18, 0.84));
+    --line: light-dark(#e2e5e3, #232c27);
+    --line-soft: light-dark(#ededec, #19201c);
+    --specular: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.04));
+
+    --ink: light-dark(#111413, #f2f5f3);
+    --ink-2: light-dark(#4a524e, #9ca9a2);
+    --ink-3: light-dark(#6e7772, #6d7b74);
+
+    --accent: light-dark(#059669, #2fd6a1);
+    --accent-soft: light-dark(rgba(5, 150, 105, 0.10), rgba(47, 214, 161, 0.13));
+    --accent-border: light-dark(rgba(5, 150, 105, 0.32), rgba(47, 214, 161, 0.34));
+    --accent-ink: light-dark(#ffffff, #06150f);
+
+    --ok: light-dark(#15803d, #3ecf8e);
+    --ok-soft: light-dark(#eaf7ef, rgba(62, 207, 142, 0.13));
+    --cyan: light-dark(#0369a1, #38bdf8);
+    --cyan-soft: light-dark(#e6f4fb, rgba(56, 189, 248, 0.13));
+    --teal: light-dark(#0f766e, #2dd4bf);
+    --teal-soft: light-dark(#e6f7f5, rgba(45, 212, 191, 0.13));
+    --amber: light-dark(#a16207, #fbbf24);
+    --amber-soft: light-dark(#fef5e4, rgba(251, 191, 36, 0.13));
+    --red: light-dark(#b42318, #f87171);
+    --red-soft: light-dark(#fef0ef, rgba(248, 113, 113, 0.12));
+    --red-border: light-dark(rgba(180, 35, 24, 0.28), rgba(248, 113, 113, 0.30));
+    --grey: light-dark(#5f6863, #8b9690);
+    --grey-soft: light-dark(#f0f2f1, rgba(139, 150, 144, 0.12));
+
+    --shadow-card: light-dark(0 1px 2px rgba(17, 20, 19, 0.04), inset 0 1px 0 var(--specular));
+    --shadow-modal: light-dark(0 24px 60px rgba(17, 20, 19, 0.18), 0 24px 64px rgba(0, 0, 0, 0.65));
+
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 10px;
+    --r-lg: 12px;
+    --r-full: 9999px;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  html:has(dialog:modal) { overflow: hidden; scrollbar-gutter: stable; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  svg { display: block; flex: none; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+  body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
+
+  /* Sticky Glass Command Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 12px;
+    min-height: calc(56px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 20px 0;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+  .brand img { width: 24px; height: 24px; border-radius: var(--r-xs); }
+  .brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; }
+  .brand-slash { color: var(--ink-3); font-family: var(--font-mono); font-size: 13px; }
+  .brand-scope { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; color: var(--accent); }
+
+  /* Segmented view switcher */
+  .seg-nav {
+    display: inline-flex; align-items: center; gap: 2px;
+    padding: 2px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-2); flex: none;
+  }
+  .seg-btn {
+    height: 30px; padding: 0 10px; border: 0; border-radius: var(--r-xs);
+    background: transparent; color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--surface-1); color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Command Search */
+  .search-wrap { position: relative; flex: 1; max-width: 340px; min-width: 160px; }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; color: var(--ink-3); pointer-events: none;
+  }
+  .search-input {
+    width: 100%; height: 34px; padding: 0 32px;
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-2); color: var(--ink); font-size: 12.5px;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .search-input:focus { border-color: var(--accent); background: var(--surface-1); outline: none; }
+  .search-input::placeholder { color: var(--ink-3); }
+  .search-kbd {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--r-xs);
+    background: var(--surface-1); color: var(--ink-3); font-family: var(--font-mono);
+    font-size: 10.5px; line-height: 1.1; pointer-events: none;
+  }
+
+  .top-links { display: flex; align-items: center; gap: 4px; flex: none; }
+  .nav-ext {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
+    border-radius: var(--r-sm); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .nav-ext:hover { background: var(--surface-2); color: var(--ink); }
+  .nav-ext svg { width: 14px; height: 14px; color: var(--ink-3); }
+
+  .top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-1); color: var(--ink-2); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+    transition: border-color 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .btn:hover { border-color: var(--ink-3); color: var(--ink); background: var(--surface-2); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn svg { width: 14px; height: 14px; }
+  .btn-primary {
+    border-color: var(--accent); background: var(--accent);
+    color: var(--accent-ink); font-weight: 600;
+  }
+  .btn-primary:hover {
+    background: var(--accent); border-color: var(--accent);
+    color: var(--accent-ink); opacity: 0.92;
+  }
+  .btn-danger {
+    border-color: var(--red-border); background: var(--red-soft);
+    color: var(--red); margin-right: auto;
+  }
+  .btn-danger:hover { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+  .icon-btn { width: 34px; padding: 0; }
+  .icon-btn.spin svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Dual icon state rendered from CSS media + meta override */
+  .theme-icon-light { display: none; }
+  .theme-icon-dark { display: block; }
+  @media (prefers-color-scheme: light) {
+    .theme-icon-light { display: block; }
+    .theme-icon-dark { display: none; }
+  }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-light { display: block; }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-dark { display: none; }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light { display: none; }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark { display: block; }
+
+  .auth-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
+    border: 1px solid var(--accent-border); border-radius: var(--r-sm);
+    background: var(--accent-soft); color: var(--accent);
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; white-space: nowrap;
+  }
+  .auth-pill svg { width: 14px; height: 14px; }
+
+  /* Main Container */
+  .main {
+    flex: 1; width: 100%; max-width: 1760px; margin: 0 auto;
+    padding: 16px 20px 40px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* 1px Hairline Pipeline & Telemetry Strip */
+  .ops-strip {
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-1); box-shadow: var(--shadow-card); overflow: hidden;
+  }
+  .ops-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft);
+  }
+  .ops-title-block { min-width: 0; }
+  h1.ops-title {
+    margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25;
+  }
+  .ops-sub {
+    margin: 4px 0 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.4;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  }
+  .ops-stamp { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); }
+
+  .telemetry-row {
+    display: flex; flex-wrap: wrap; align-items: stretch;
+    border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2);
+    overflow: hidden;
+  }
+  .tel-cell {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 6px 14px; min-width: 84px;
+    border-right: 1px solid var(--line);
+  }
+  .tel-cell:last-child { border-right: 0; }
+  .tel-k { font-size: 11px; color: var(--ink-3); font-weight: 500; white-space: nowrap; }
+  .tel-v { font-family: var(--font-mono); font-size: 17px; font-weight: 600; line-height: 1.25; }
+  .tel-v.ok { color: var(--ok); }
+  .tel-v.red { color: var(--red); }
+  .tel-v.cyan { color: var(--cyan); }
+  .tel-v.amber { color: var(--amber); }
+
+  /* Proportional 6-Stage Pipeline Bar */
+  .pipe-bar {
+    display: flex; gap: 2px; height: 6px; padding: 0;
+    background: var(--surface-2); border-bottom: 1px solid var(--line-soft);
+  }
+  .pipe-seg {
+    height: 100%; min-width: 0;
+    transition: flex-grow 250ms ease-out;
+  }
+  .pipe-seg[data-col="brainstorm"] { background: var(--cyan); }
+  .pipe-seg[data-col="ui_design"] { background: var(--teal); }
+  .pipe-seg[data-col="development"] { background: var(--accent); }
+  .pipe-seg[data-col="testing"] { background: var(--amber); }
+  .pipe-seg[data-col="production"] { background: var(--ok); }
+  .pipe-seg[data-col="issue"] { background: var(--red); }
+
+  .ops-controls {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 16px; background: var(--surface-1);
+  }
+  .pill-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: var(--r-xs); background: var(--surface-1);
+    color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: border-color 150ms ease-out, color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .pill:hover { border-color: var(--ink-3); color: var(--ink); }
+  .pill.active {
+    border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent);
+  }
+  .pill.is-err.active {
+    border-color: var(--red-border); background: var(--red-soft); color: var(--red);
+  }
+  .pill-dot { width: 6px; height: 6px; border-radius: var(--r-full); flex: none; }
+  .pill-dot.brainstorm { background: var(--cyan); }
+  .pill-dot.ui_design { background: var(--teal); }
+  .pill-dot.development { background: var(--accent); }
+  .pill-dot.testing { background: var(--amber); }
+  .pill-dot.production { background: var(--ok); }
+  .pill-dot.issue { background: var(--red); }
+  .pill-count { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+  .pill.active .pill-count { color: inherit; }
+
+  /* Live Incident Triage Ribbon */
+  .incident-ribbon {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px 14px; border: 1px solid var(--red-border); border-radius: var(--r-md);
+    background: var(--red-soft);
+  }
+  .incident-lead {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--red); font-size: 12px; font-weight: 600; flex: none;
+  }
+  .incident-lead svg { width: 15px; height: 15px; }
+  .incident-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .inc-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px;
+    border: 1px solid var(--red-border); border-radius: var(--r-xs);
+    background: var(--surface-1); color: var(--ink); font-size: 11.5px; font-weight: 500;
+    cursor: pointer; transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .inc-chip:hover { border-color: var(--red); background: var(--surface-2); }
+  .inc-code {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--red);
+  }
+
+  /* Error Banner */
+  .error-banner {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 14px; border: 1px solid var(--red-border);
+    border-radius: var(--r-md); background: var(--red-soft); color: var(--red); font-size: 12.5px;
+  }
+  .error-msg { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .error-msg svg { width: 16px; height: 16px; }
+
+  /* Panoramic 6-Column Kanban Grid */
+  .board-wrap {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .col {
+    display: flex; flex-direction: column; min-width: 0;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-2); padding: 10px;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .col.is-drop-target {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .col-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 2px 10px; margin-bottom: 10px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .col-dot { width: 8px; height: 8px; border-radius: var(--r-full); flex: none; background: var(--accent); }
+  .col[data-col="brainstorm"] .col-dot { background: var(--cyan); }
+  .col[data-col="ui_design"] .col-dot { background: var(--teal); }
+  .col[data-col="development"] .col-dot { background: var(--accent); }
+  .col[data-col="testing"] .col-dot { background: var(--amber); }
+  .col[data-col="production"] .col-dot { background: var(--ok); }
+  .col[data-col="issue"] .col-dot { background: var(--red); }
+  .col-title {
+    margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .col-count {
+    margin-left: auto; min-width: 22px; height: 20px; padding: 0 6px;
+    display: inline-grid; place-items: center; border-radius: var(--r-xs);
+    background: var(--surface-1); border: 1px solid var(--line);
+    color: var(--ink-2); font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+  }
+  .col-list { display: flex; flex-direction: column; gap: 8px; min-height: 80px; }
+
+  /* Architectural Flat Card (Zero nested card-in-card) */
+  .app-card {
+    position: relative; min-width: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-1); box-shadow: var(--shadow-card);
+    transition: border-color 150ms ease-out;
+  }
+  .app-card:hover { border-color: var(--ink-3); }
+  .app-card.has-error { border-left: 2px solid var(--red); }
+  .app-card.is-grabbed {
+    z-index: 60; box-shadow: var(--shadow-modal);
+    opacity: 0.96; pointer-events: none;
+  }
+
+  .card-meta-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    min-width: 0;
+  }
+  .card-cat {
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+    color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .drag-handle {
+    position: relative; display: inline-grid; place-items: center;
+    width: 24px; height: 24px; flex: none; padding: 0;
+    border: 1px solid var(--line-soft); border-radius: var(--r-xs);
+    background: var(--surface-2); color: var(--ink-3); cursor: grab;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    transition: border-color 150ms ease-out, color 150ms ease-out;
+  }
+  .drag-handle:hover { color: var(--ink); border-color: var(--line); }
+  .drag-handle svg { width: 13px; height: 13px; }
+  @media (pointer: coarse) {
+    .drag-handle::after { content: ""; position: absolute; inset: -10px; }
+  }
+
+  .card-title-btn {
+    width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--ink);
+  }
+  .card-title {
+    display: block; font-size: 13.5px; font-weight: 600; line-height: 1.3;
+    letter-spacing: -0.015em;
+    transition: color 150ms ease-out;
+  }
+  .card-title-btn:hover .card-title { color: var(--accent); }
+
+  .card-desc {
+    margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: var(--r-xs);
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 500;
+    white-space: nowrap; max-width: 100%;
+  }
+  .badge svg { width: 11px; height: 11px; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.err { background: var(--red-soft); color: var(--red); }
+  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .badge.muted { background: var(--grey-soft); color: var(--grey); }
+  .badge.info { background: var(--cyan-soft); color: var(--cyan); }
+  .badge-link:hover { text-decoration: underline; }
+
+  .err-inline {
+    border-left: 2px solid var(--red); padding: 2px 0 2px 8px;
+    color: var(--red); font-size: 11.5px; line-height: 1.4;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+
+  .card-update {
+    padding-top: 8px; border-top: 1px solid var(--line-soft);
+    display: flex; flex-direction: column; gap: 6px; min-width: 0;
+  }
+  .update-line {
+    font-size: 11.5px; line-height: 1.4; color: var(--ink-2);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .update-tag {
+    display: inline-block; margin-right: 6px;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--accent);
+  }
+
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    color: var(--ink-3); font-family: var(--font-mono); font-size: 11px;
+  }
+  .card-metrics { display: flex; align-items: center; gap: 10px; }
+  .card-metric { display: inline-flex; align-items: center; gap: 4px; }
+  .card-metric svg { width: 12px; height: 12px; }
+  .card-open {
+    border: 0; background: none; padding: 2px 0; cursor: pointer;
+    color: var(--accent); font-family: var(--font-sans); font-size: 11.5px; font-weight: 500;
+  }
+  .card-open:hover { text-decoration: underline; }
+
+  /* Skeleton & Empty States */
+  .skel-card {
+    height: 120px; border: 1px solid var(--line-soft); border-radius: var(--r-md);
+    background: var(--surface-1); padding: 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    animation: skelFade 1.2s ease-in-out infinite alternate;
+  }
+  .skel-line { height: 10px; border-radius: var(--r-xs); background: var(--surface-3); }
+  .skel-line.short { width: 42%; }
+  .skel-line.mid { width: 72%; }
+  @keyframes skelFade { from { opacity: 0.55; } to { opacity: 0.95; } }
+
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 32px 20px; border: 1px dashed var(--line); border-radius: var(--r-md);
+    background: var(--surface-1); text-align: center; color: var(--ink-2);
+  }
+  .empty-state p { margin: 0; max-width: 44ch; font-size: 13px; }
+  .col-empty {
+    padding: 16px 10px; border: 1px dashed var(--line); border-radius: var(--r-sm);
+    color: var(--ink-3); font-size: 12px; text-align: center;
+  }
+
+  /* Matrix Table & Global Timeline Views */
+  .card-panel {
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-1); box-shadow: var(--shadow-card); overflow: hidden;
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th {
+    padding: 10px 14px; font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+    color: var(--ink-3); background: var(--surface-2); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px; border-bottom: 1px solid var(--line-soft);
+    font-size: 12.5px; vertical-align: top;
+  }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  .table-app-btn {
+    border: 0; background: none; padding: 0; cursor: pointer;
+    color: var(--ink); font-size: 13px; font-weight: 600; text-align: left;
+  }
+  .table-app-btn:hover { color: var(--accent); text-decoration: underline; }
+  .td-err { margin-top: 4px; color: var(--red); font-size: 11.5px; overflow-wrap: anywhere; }
+  .td-sub { color: var(--ink-3); font-size: 11px; margin-top: 2px; }
+
+  .feed-list { display: flex; flex-direction: column; }
+  .feed-row {
+    display: grid; grid-template-columns: 160px minmax(0, 1fr) 150px;
+    gap: 12px; align-items: baseline; padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .feed-row:last-child { border-bottom: 0; }
+  .feed-row:hover { background: var(--surface-2); }
+  .feed-app {
+    border: 0; background: none; padding: 0; cursor: pointer;
+    color: var(--accent); font-size: 12.5px; font-weight: 600; text-align: left;
+  }
+  .feed-app:hover { text-decoration: underline; }
+  .feed-title { font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+  .feed-meta { margin-top: 2px; color: var(--ink-3); font-size: 11.5px; overflow-wrap: anywhere; }
+  .feed-date { color: var(--ink-3); font-family: var(--font-mono); font-size: 11px; text-align: right; }
+
+  /* Native Modal Dialogs */
+  dialog {
+    width: min(760px, calc(100vw - 24px));
+    max-height: min(88vh, 840px);
+    padding: 0; margin: auto;
+    border: 1px solid var(--line); border-radius: var(--r-lg);
+    background: var(--surface-1); color: var(--ink); box-shadow: var(--shadow-modal);
+    overflow: hidden;
+  }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog:modal { overscroll-behavior: contain; }
+  dialog::backdrop {
+    background: rgba(6, 9, 8, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    overscroll-behavior: contain;
+  }
+  .dlg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  }
+  .dlg-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+  .dlg-sub { margin: 2px 0 0; color: var(--ink-3); font-family: var(--font-mono); font-size: 11.5px; }
+  .dlg-close {
+    width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-1); color: var(--ink-2); display: inline-grid; place-items: center; cursor: pointer;
+  }
+  .dlg-close:hover { color: var(--ink); border-color: var(--ink-3); }
+  .dlg-close svg { width: 15px; height: 15px; }
+  .dlg-body {
+    padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .detail-desc { margin: 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+  .diag-box {
+    border: 1px solid var(--red-border); border-left: 2px solid var(--red);
+    border-radius: var(--r-sm); background: var(--red-soft);
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .diag-title { color: var(--red); font-size: 12.5px; font-weight: 600; }
+  .diag-hint { color: var(--ink-2); font-size: 12px; }
+
+  .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .meta-box {
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-2); padding: 10px 12px; min-width: 0;
+  }
+  .meta-k { font-size: 11.5px; color: var(--ink-3); font-weight: 500; margin-bottom: 6px; }
+  .meta-v { font-size: 12.5px; word-break: break-word; }
+  .meta-v a { color: var(--accent); font-family: var(--font-mono); font-size: 12px; }
+  .meta-v a:hover { text-decoration: underline; }
+  .meta-note { margin-top: 6px; font-size: 11.5px; color: var(--ink-3); }
+
+  .stage-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .stage-btn {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-xs);
+    background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .stage-btn:hover { border-color: var(--ink-3); color: var(--ink); }
+  .stage-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .timeline { display: flex; flex-direction: column; gap: 8px; }
+  .tl-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: var(--r-sm);
+    background: var(--surface-2);
+  }
+  .tl-body { flex: 1; min-width: 0; }
+  .tl-title { font-size: 12.5px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+  .tl-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); margin-top: 2px; overflow-wrap: anywhere; }
+
+  /* Forms */
+  .form-stack { display: flex; flex-direction: column; gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface-1); color: var(--ink); font-size: 13px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent); outline: none;
+  }
+  .field textarea { min-height: 84px; resize: vertical; }
+  .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  /* Mandatory Bangkit Beruang Ecosystem Footer (SOP-03) */
+  footer.eco {
+    border-top: 1px solid var(--line); background: var(--surface-1);
+    padding: 14px 20px; color: var(--ink-3); font-size: 12px;
+  }
+  footer.eco .wrap {
+    max-width: 1760px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .eco-brand { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; }
+  .eco-brand img { width: 22px; height: 22px; border-radius: var(--r-xs); }
+  .eco-ver {
+    padding: 2px 8px; border-radius: var(--r-xs);
+    background: var(--surface-2); border: 1px solid var(--line);
+    font-family: var(--font-mono); font-size: 11px; color: var(--ink-2);
+  }
+  .eco-links { display: flex; align-items: center; gap: 14px; color: var(--ink-2); font-size: 12px; }
+  .eco-links a:hover { color: var(--accent); text-decoration: underline; }
+  .eco-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: var(--r-full); border: 1px solid var(--line); background: var(--surface-2);
+  }
+  .eco-badge img { width: 14px; height: 14px; border-radius: 3px; }
+  .eco-tag {
+    padding: 2px 6px; border-radius: var(--r-full);
+    background: #059669; color: #ffffff;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; line-height: 1;
+  }
+  .eco-name { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+
+  /* Mobile Bottom Nav */
+  .bottom-nav { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+
+  @media (max-width: 1279px) {
+    .board-wrap {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(248px, 1fr);
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+    .nav-ext-label { display: none; }
+  }
+
+  @media (max-width: 820px) {
+    .seg-nav, .top-links, .search-kbd { display: none; }
+    .topbar { flex-wrap: wrap; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; gap: 8px; }
+    .top-actions {
+      width: 100%; margin-left: 0; flex-wrap: wrap;
+      justify-content: flex-start; gap: 6px;
+    }
+    .search-wrap { order: 3; max-width: none; flex: 1 0 100%; }
+    .search-input { padding: 0 12px 0 32px; }
+    .main { padding: 12px 14px 32px; }
+    .ops-head { padding: 12px; gap: 12px; }
+    .ops-controls { padding: 10px 12px; }
+    .telemetry-row { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tel-cell {
+      padding: 8px 10px; min-width: 0;
+      border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    }
+    .tel-cell:first-child { grid-column: 1 / -1; border-right: 0; }
+    .tel-cell:nth-child(3), .tel-cell:nth-child(5) { border-right: 0; }
+    .tel-cell:nth-child(4), .tel-cell:nth-child(5) { border-bottom: 0; }
+    .board-wrap {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-template-columns: minmax(0, 1fr);
+      overflow-x: visible;
+    }
+    .detail-grid, .form-grid { grid-template-columns: 1fr; }
+    .feed-row { grid-template-columns: 1fr; gap: 4px; }
+    .feed-date { text-align: left; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: flex; align-items: center; gap: 4px;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line); background: var(--glass);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    .bottom-nav button, .bottom-nav a {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; min-height: 48px; padding: 4px; border: 0; border-radius: var(--r-sm);
+      background: transparent; color: var(--ink-3); font-size: 11px; font-weight: 500; cursor: pointer;
+    }
+    .bottom-nav svg { width: 18px; height: 18px; }
+    .bottom-nav .active { color: var(--accent); background: var(--accent-soft); }
+    footer.eco { margin-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="NALAR Development Hub">
+      <img src="logo.png" alt="" width="24" height="24">
+      <span class="brand-name">NALAR</span>
+      <span class="brand-slash" aria-hidden="true">/</span>
+      <span class="brand-scope">development</span>
+    </a>
+
+    <nav class="seg-nav" aria-label="Mode tampilan">
+      <button class="seg-btn active" type="button" data-view="board">Kanban</button>
+      <button class="seg-btn" type="button" data-view="table">Matriks</button>
+      <button class="seg-btn" type="button" data-view="feed">Linimasa</button>
+    </nav>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input class="search-input" id="searchInput" type="search" placeholder="Cari aplikasi, fitur, commit, atau error" aria-label="Cari aplikasi, fitur, atau error">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+    </div>
+
+    <div class="top-links">
+      <a class="nav-ext" href="../monitor/" title="Monitor Provider NALAR">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+        <span class="nav-ext-label">Monitor</span>
+      </a>
+      <a class="nav-ext" href="https://nalar.bangkit.io" target="_blank" rel="noopener noreferrer" title="Buka NALAR Workspace">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+        <span class="nav-ext-label">NALAR</span>
+      </a>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn icon-btn" id="themeBtn" type="button" aria-label="Ubah tema warna">
+        <svg class="theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span class="sr-only theme-icon-dark">Ganti ke tema terang</span>
+        <span class="sr-only theme-icon-light">Ganti ke tema gelap</span>
+      </button>
+      <button class="btn icon-btn" id="refreshBtn" type="button" aria-label="Muat ulang data board">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+      </button>
+      <button class="btn" id="probeBtn" type="button" hidden>Probe Live</button>
+      <button class="btn btn-primary" id="addAppBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        <span>Aplikasi</span>
+      </button>
+      <a class="btn" id="loginBtn" href="login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Masuk 2FA</span>
+      </a>
+      <span class="auth-pill" id="adminBadge" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+        <span id="adminUser">Admin</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+    <section class="ops-strip" aria-label="Ringkasan operasional ekosistem">
+      <div class="ops-head">
+        <div class="ops-title-block">
+          <h1 class="ops-title">Peta Pengembangan Ekosistem NALAR</h1>
+          <div class="ops-sub">
+            <span>Sinkronisasi Git, thread agent T3, dan probe HTTP/SSL domain bangkit.io</span>
+            <span class="ops-stamp" id="stampText">Memuat telemetri...</span>
+          </div>
+        </div>
+        <div class="telemetry-row" id="telemetryRow">
+          <div class="tel-cell"><span class="tel-k">Total App</span><span class="tel-v" id="telTotal">0</span></div>
+          <div class="tel-cell"><span class="tel-k">Live 200</span><span class="tel-v ok" id="telLive">0</span></div>
+          <div class="tel-cell"><span class="tel-k">Insiden</span><span class="tel-v red" id="telErr">0</span></div>
+          <div class="tel-cell"><span class="tel-k">Commit Git</span><span class="tel-v cyan" id="telCommits">0</span></div>
+          <div class="tel-cell"><span class="tel-k">Agent Run</span><span class="tel-v amber" id="telRuns">0</span></div>
+        </div>
+      </div>
+
+      <div class="pipe-bar" id="pipeBar" aria-hidden="true"></div>
+
+      <div class="ops-controls">
+        <div class="pill-group" id="stageQuickPills" aria-label="Filter tahap pipeline"></div>
+        <div class="pill-group" id="filterPills" aria-label="Filter status layanan">
+          <button class="pill active" type="button" data-filter="all">Semua Status</button>
+          <button class="pill is-err" type="button" data-filter="errors">Perlu Tindakan</button>
+          <button class="pill" type="button" data-filter="live">Live 200</button>
+          <button class="pill" type="button" data-filter="active_git">Aktif Git</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="incident-ribbon" id="incidentRibbon" hidden>
+      <div class="incident-lead">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <span id="incidentTitle">Insiden Live</span>
+      </div>
+      <div class="incident-chips" id="incidentChips"></div>
+    </div>
+
+    <div class="error-banner" id="errorBanner" role="alert" hidden>
+      <div class="error-msg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        <span id="errorText"></span>
+      </div>
+      <button class="btn" id="retryBtn" type="button">Coba Lagi</button>
+    </div>
+
+    <section id="boardSection" aria-label="Papan Kanban 6 Kolom">
+      <div class="board-wrap" id="boardGrid"></div>
+    </section>
+
+    <section id="tableSection" hidden aria-label="Matriks Status Aplikasi">
+      <div class="card-panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Aplikasi</th>
+                <th>Tahap</th>
+                <th>Status &amp; Diagnostik</th>
+                <th>Commit / Run</th>
+                <th>Perubahan Terakhir</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="feedSection" hidden aria-label="Linimasa Perubahan Global">
+      <div class="card-panel">
+        <div class="feed-list" id="feedList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="eco">
+    <div class="wrap">
+      <div class="eco-brand">
+        <img src="logo.png" alt="NALAR" width="22" height="22">
+        <span>NALAR Development</span>
+        <span class="eco-ver" id="verTag">v1.0.0</span>
+      </div>
+      <div class="eco-links">
+        <a href="../monitor/">Monitor Provider</a>
+        <a href="https://nalar.bangkit.io" target="_blank" rel="noopener noreferrer">Workspace NALAR</a>
+      </div>
+      <div class="eco-badge">
+        <img src="icons/icon-192.png" alt="" width="14" height="14">
+        <span class="eco-tag">BANGKIT</span>
+        <span class="eco-name">Beruang Ecosystem</span>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="Navigasi bawah">
+    <button class="active" type="button" data-view="board">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="6" height="16" x="3" y="4" rx="1"/><rect width="6" height="10" x="9" y="4" rx="1"/><rect width="6" height="13" x="15" y="4" rx="1"/></svg>
+      <span>Kanban</span>
+    </button>
+    <button type="button" data-view="table">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16h14"/><path d="M7 11h14"/><path d="M7 6h14"/></svg>
+      <span>Matriks</span>
+    </button>
+    <button type="button" data-view="feed">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+      <span>Linimasa</span>
+    </button>
+    <a href="../monitor/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+      <span>Monitor</span>
+    </a>
+  </nav>
+</div>
+
+<dialog id="detailDialog" closedby="any" aria-labelledby="detailTitle">
+  <div class="dlg-head">
+    <div>
+      <h2 id="detailTitle">Detail Aplikasi</h2>
+      <p class="dlg-sub" id="detailSubtitle"></p>
+    </div>
+    <button class="dlg-close" type="button" data-close="detailDialog" aria-label="Tutup dialog detail">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <div class="dlg-body" id="detailBody"></div>
+</dialog>
+
+<dialog id="formDialog" closedby="any" aria-labelledby="formTitle">
+  <div class="dlg-head">
+    <div>
+      <h2 id="formTitle">Tambah Aplikasi atau Ide</h2>
+      <p class="dlg-sub">Tersimpan ke database SQLite Development Hub (terproteksi Authelia 2FA).</p>
+    </div>
+    <button class="dlg-close" type="button" data-close="formDialog" aria-label="Tutup form aplikasi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <form class="dlg-body" id="appForm">
+    <input type="hidden" id="fSlug">
+    <div class="form-grid">
+      <div class="field">
+        <label for="fTitle">Nama Aplikasi / Proyek</label>
+        <input id="fTitle" required maxlength="80" placeholder="Kencana Analytics">
+      </div>
+      <div class="field">
+        <label for="fStage">Kolom Tahap</label>
+        <select id="fStage"></select>
+      </div>
+      <div class="field">
+        <label for="fCategory">Kategori</label>
+        <input id="fCategory" maxlength="50" placeholder="GovOps, AI Audio, Riset">
+      </div>
+      <div class="field">
+        <label for="fStack">Stack Teknologi</label>
+        <input id="fStack" maxlength="100" placeholder="Next.js, Supabase, Docker">
+      </div>
+      <div class="field full">
+        <label for="fUrl">URL Produksi (opsional untuk probe HTTP/SSL)</label>
+        <input id="fUrl" type="url" placeholder="https://contoh.bangkit.io">
+      </div>
+      <div class="field full">
+        <label for="fDesc">Deskripsi Aplikasi</label>
+        <textarea id="fDesc" maxlength="900" placeholder="Fungsi utama dan cakupan operasional aplikasi..."></textarea>
+      </div>
+      <div class="field full">
+        <label for="fErrNote">Catatan Error atau Blocker Manual (opsional)</label>
+        <input id="fErrNote" maxlength="400" placeholder="Kosongkan jika tidak ada blocker manual">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-danger" id="deleteAppBtn" type="button" hidden>Arsipkan / Hapus</button>
+      <button class="btn" type="button" data-close="formDialog">Batal</button>
+      <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const THEME_KEY = 'nalar-dev-color-scheme';
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  const themeBtn = document.getElementById('themeBtn');
+
+  function getSystemTheme() {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function getRenderedTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (_) {}
+    return getSystemTheme();
+  }
+  themeBtn.addEventListener('click', () => {
+    const next = getRenderedTheme() === 'dark' ? 'light' : 'dark';
+    const sys = getSystemTheme();
+    try {
+      if (next === sys) {
+        localStorage.removeItem(THEME_KEY);
+        colorSchemeMeta.content = 'light dark';
+      } else {
+        localStorage.setItem(THEME_KEY, next);
+        colorSchemeMeta.content = next;
+      }
+    } catch (_) {
+      colorSchemeMeta.content = next;
+    }
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_KEY) {
+      colorSchemeMeta.content = (e.newValue === 'light' || e.newValue === 'dark') ? e.newValue : 'light dark';
+    }
+  });
+
+  // Fallback light-dismiss when browser lacks <dialog closedby="any">
+  const detailDialog = document.getElementById('detailDialog');
+  const formDialog = document.getElementById('formDialog');
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    [detailDialog, formDialog].forEach((dlg) => {
+      dlg.addEventListener('click', (event) => {
+        if (event.target !== dlg) return;
+        const rect = dlg.getBoundingClientRect();
+        const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height
+          && rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+        if (!inside) dlg.close();
+      });
+    });
+  }
+  document.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.addEventListener('click', () => document.getElementById(btn.dataset.close).close());
+  });
+
+  const state = {
+    board: null,
+    view: 'board',
+    filter: 'all',
+    stageFilter: 'all',
+    query: '',
+    activeSlug: null,
+  };
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function hostOnly(url) {
+    if (!url) return '';
+    try {
+      const u = new URL(url);
+      const cleanPath = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/$/, '') : '';
+      return u.hostname + cleanPath;
+    } catch (_) {
+      return url;
+    }
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return 'Belum ada aktivitas';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return esc(iso);
+    return d.toLocaleString('id-ID', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function recoveryHint(app) {
+    const st = app.health?.status;
+    if (st === 'ssl_error') {
+      return 'Periksa sertifikat TLS domain di Traefik / Coolify dan pastikan domain mengarah ke resolver letsencrypt yang aktif.';
+    }
+    if (st === 'http_error') {
+      const code = app.health?.httpCode;
+      if (code === 502 || code === 503) {
+        return `Upstream mengembalikan HTTP ${code}. Cek status container di VPS atau restart service via Coolify/Docker.`;
+      }
+      return `Periksa log aplikasi untuk respons HTTP ${code || 'error'}.`;
+    }
+    if (st === 'timeout' || st === 'unreachable') {
+      return 'Endpoint tidak merespons dalam batas waktu. Verifikasi container berjalan dan jaringan reverse proxy terhubung.';
+    }
+    if (app.failedRuns > 0 && app.hasError) {
+      return 'Periksa riwayat run terakhir di NALAR untuk melihat pesan error eksekusi.';
+    }
+    return '';
+  }
+
+  function compactHealthChip(app) {
+    const h = app.health || {};
+    if (h.status === 'healthy') {
+      const lat = h.latencyMs != null ? ` ${h.latencyMs}ms` : '';
+      return `<span class="badge ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg><span>200 OK${esc(lat)}</span></span>`;
+    }
+    if (h.status === 'http_error') {
+      return `<span class="badge err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>HTTP ${esc(h.httpCode || 'ERR')}</span></span>`;
+    }
+    if (h.status === 'ssl_error') {
+      return `<span class="badge err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg><span>SSL Error</span></span>`;
+    }
+    if (h.status === 'timeout' || h.status === 'unreachable') {
+      return `<span class="badge err"><span>Offline</span></span>`;
+    }
+    if (h.status === 'dns_unconfigured') {
+      return `<span class="badge warn"><span>DNS Pending</span></span>`;
+    }
+    return `<span class="badge muted"><span>Lokal</span></span>`;
+  }
+
+  function filteredApps() {
+    if (!state.board) return [];
+    const q = state.query.trim().toLowerCase();
+    return state.board.apps.filter((app) => {
+      if (state.filter === 'errors' && !app.hasError) return false;
+      if (state.filter === 'live' && app.health?.status !== 'healthy') return false;
+      if (state.filter === 'active_git' && app.totalCommits <= 0) return false;
+      if (state.stageFilter !== 'all' && app.stage !== state.stageFilter) return false;
+      if (!q) return true;
+      const hay = [
+        app.title, app.slug, app.tagline, app.description, app.category, app.stack,
+        app.publicUrl, app.errorSummary,
+        ...(app.history || []).slice(0, 12).map((h) => `${h.kind} ${h.title} ${h.detail}`),
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderLoadingSkeleton() {
+    const cols = ['Brainstorming & Ide', 'Desain UI', 'Development', 'Testing & Audit', 'Production (Live)', 'Issue / Error'];
+    document.getElementById('boardGrid').innerHTML = cols.map((title) => `
+      <section class="col" aria-busy="true">
+        <header class="col-head"><span class="col-dot"></span><h2 class="col-title">${esc(title)}</h2></header>
+        <div class="col-list">
+          <div class="skel-card"><div class="skel-line short"></div><div class="skel-line mid"></div><div class="skel-line"></div></div>
+          <div class="skel-card"><div class="skel-line short"></div><div class="skel-line"></div><div class="skel-line mid"></div></div>
+        </div>
+      </section>
+    `).join('');
+  }
+
+  function renderTelemetryAndMeta() {
+    const b = state.board;
+    if (!b) return;
+    const isAdmin = Boolean(b.auth && b.auth.authenticated);
+    document.getElementById('loginBtn').hidden = isAdmin;
+    document.getElementById('adminBadge').hidden = !isAdmin;
+    document.getElementById('addAppBtn').hidden = !isAdmin;
+    document.getElementById('probeBtn').hidden = !isAdmin;
+    if (isAdmin) {
+      document.getElementById('adminUser').textContent = b.auth.user || 'Admin 2FA';
+    }
+    document.getElementById('verTag').textContent = b.version || 'v1.0.0';
+    document.getElementById('stampText').textContent = `Sync ${fmtDate(b.generatedAt)}`;
+
+    const s = b.summary;
+    document.getElementById('telTotal').textContent = s.totalApps;
+    document.getElementById('telLive').textContent = s.liveHealthy;
+    document.getElementById('telErr').textContent = s.withErrors;
+    document.getElementById('telCommits').textContent = s.totalCommits;
+    document.getElementById('telRuns').textContent = s.totalRuns;
+
+    const total = Math.max(1, s.totalApps || 0);
+    document.getElementById('pipeBar').innerHTML = b.columns.map((c) => {
+      const n = (s.stageCounts && s.stageCounts[c.id]) || 0;
+      if (!n) return '';
+      const pct = Math.max(3, Math.round((n / total) * 100));
+      return `<div class="pipe-seg" data-col="${esc(c.id)}" style="flex-grow:${pct}" title="${esc(c.title)}: ${n}"></div>`;
+    }).join('');
+
+    renderIncidentRibbon(b);
+  }
+
+  function renderIncidentRibbon(b) {
+    const ribbon = document.getElementById('incidentRibbon');
+    const chips = document.getElementById('incidentChips');
+    const failed = (b.apps || []).filter((a) => a.hasError);
+    if (!failed.length) {
+      ribbon.hidden = true;
+      chips.innerHTML = '';
+      return;
+    }
+    ribbon.hidden = false;
+    document.getElementById('incidentTitle').textContent = `${failed.length} Insiden Live`;
+    chips.innerHTML = failed.map((app) => {
+      const code = app.health?.status === 'ssl_error'
+        ? 'SSL'
+        : (app.health?.httpCode ? `HTTP ${app.health.httpCode}` : (app.health?.label || 'Error'));
+      return `<button class="inc-chip" type="button" data-open="${esc(app.slug)}"><span>${esc(app.title)}</span><span class="inc-code">${esc(code)}</span></button>`;
+    }).join('');
+    chips.querySelectorAll('[data-open]').forEach((btn) => {
+      btn.addEventListener('click', () => openDetail(btn.dataset.open));
+    });
+  }
+
+  function renderQuickStagePills() {
+    const cols = state.board.columns;
+    const counts = state.board.summary.stageCounts || {};
+    const html = [
+      `<button class="pill ${state.stageFilter === 'all' ? 'active' : ''}" type="button" data-stage="all">Semua <span class="pill-count">${state.board.summary.totalApps}</span></button>`,
+    ].concat(cols.map((c) => {
+      const cnt = counts[c.id] || 0;
+      const isErr = c.id === 'issue' ? 'is-err' : '';
+      return `<button class="pill ${isErr} ${state.stageFilter === c.id ? 'active' : ''}" type="button" data-stage="${esc(c.id)}"><span class="pill-dot ${esc(c.id)}" aria-hidden="true"></span><span>${esc(c.short)}</span><span class="pill-count">${cnt}</span></button>`;
+    }));
+    const el = document.getElementById('stageQuickPills');
+    el.innerHTML = html.join('');
+    el.querySelectorAll('[data-stage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.stageFilter = btn.dataset.stage;
+        renderBoard();
+      });
+    });
+  }
+
+  function resetAllFilters() {
+    state.query = '';
+    state.filter = 'all';
+    state.stageFilter = 'all';
+    document.getElementById('searchInput').value = '';
+    document.querySelectorAll('#filterPills [data-filter]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.filter === 'all');
+    });
+    renderAll();
+  }
+
+  function renderBoard() {
+    if (!state.board) return;
+    renderQuickStagePills();
+    const isAdmin = Boolean(state.board.auth && state.board.auth.authenticated);
+    const apps = filteredApps();
+    const grid = document.getElementById('boardGrid');
+
+    if (!apps.length) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <p>Tidak ada aplikasi yang cocok dengan kata kunci atau filter aktif saat ini.</p>
+          <button class="btn" type="button" id="resetFilterBtn">Reset Pencarian &amp; Filter</button>
+        </div>`;
+      document.getElementById('resetFilterBtn').addEventListener('click', resetAllFilters);
+      return;
+    }
+
+    const byCol = {};
+    state.board.columns.forEach((c) => { byCol[c.id] = []; });
+    apps.forEach((a) => { (byCol[a.stage] || (byCol[a.stage] = [])).push(a); });
+
+    const visibleCols = state.stageFilter === 'all'
+      ? state.board.columns
+      : state.board.columns.filter((c) => c.id === state.stageFilter);
+
+    grid.innerHTML = visibleCols.map((col) => {
+      const list = byCol[col.id] || [];
+      const cardsHtml = list.length ? list.map((app) => {
+        const lf = app.latestFeature;
+        const latestHtml = lf
+          ? `<div class="update-line"><span class="update-tag">${esc(lf.kind)}</span>${esc(lf.title)}</div>`
+          : '';
+        const errHtml = app.hasError && app.errorSummary
+          ? `<div class="err-inline">${esc(app.errorSummary)}</div>`
+          : '';
+        const handleHtml = isAdmin
+          ? `<button class="drag-handle" type="button" data-drag="${esc(app.slug)}" aria-label="Seret ${esc(app.title)} ke kolom lain" title="Seret ke kolom lain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></svg></button>`
+          : '';
+        const metaStack = app.stack ? `${app.category} / ${app.stack}` : app.category;
+        const host = hostOnly(app.publicUrl);
+
+        return `
+          <article class="app-card ${app.hasError ? 'has-error' : ''}" data-slug="${esc(app.slug)}">
+            <div class="card-meta-row">
+              <span class="card-cat" title="${esc(metaStack)}">${esc(metaStack)}</span>
+              ${handleHtml}
+            </div>
+            <button class="card-title-btn" type="button" data-open="${esc(app.slug)}">
+              <span class="card-title">${esc(app.title)}</span>
+            </button>
+            <p class="card-desc">${esc(app.description)}</p>
+            <div class="status-row">
+              ${compactHealthChip(app)}
+              ${host ? `<a class="badge info badge-link" href="${esc(app.publicUrl)}" target="_blank" rel="noopener noreferrer">${esc(host)} ↗</a>` : ''}
+            </div>
+            ${errHtml}
+            <div class="card-update">
+              ${latestHtml}
+              <div class="card-foot">
+                <div class="card-metrics">
+                  <span class="card-metric" title="Commit Git"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 12h6m6 0h6"/></svg>${app.totalCommits}c</span>
+                  <span class="card-metric" title="Agent Run NALAR"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${app.totalRuns}r</span>
+                </div>
+                <button class="card-open" type="button" data-open="${esc(app.slug)}">Detail →</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('') : `<div class="col-empty">Kosong pada filter ini.</div>`;
+
+      return `
+        <section class="col" data-col="${esc(col.id)}" aria-label="${esc(col.title)}">
+          <header class="col-head" title="${esc(col.description)}">
+            <span class="col-dot" aria-hidden="true"></span>
+            <h2 class="col-title">${esc(col.short)}</h2>
+            <span class="col-count">${list.length}</span>
+          </header>
+          <div class="col-list">${cardsHtml}</div>
+        </section>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-open]').forEach((el) => {
+      el.addEventListener('click', () => openDetail(el.dataset.open));
+    });
+    if (isAdmin) setupBoardDrag();
+  }
+
+  function renderTable() {
+    const apps = filteredApps();
+    const tbody = document.getElementById('tableBody');
+    if (!apps.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">Tidak ada aplikasi yang cocok dengan filter aktif.</td></tr>';
+      return;
+    }
+    const colMap = Object.fromEntries(state.board.columns.map((c) => [c.id, c.title]));
+    tbody.innerHTML = apps.map((app) => {
+      const lf = app.latestFeature;
+      const metaStack = app.stack ? `${app.category} / ${app.stack}` : app.category;
+      return `
+        <tr>
+          <td>
+            <button class="table-app-btn" type="button" data-open="${esc(app.slug)}">${esc(app.title)}</button>
+            <div class="td-sub mono">${esc(metaStack)}</div>
+          </td>
+          <td><span class="badge muted">${esc(colMap[app.stage] || app.stage)}</span></td>
+          <td>
+            ${compactHealthChip(app)}
+            ${app.errorSummary ? `<div class="td-err">${esc(app.errorSummary)}</div>` : ''}
+          </td>
+          <td class="mono">${app.totalCommits} commit<div class="td-sub">${app.totalRuns} run</div></td>
+          <td>${lf ? `<span class="update-tag">${esc(lf.kind)}</span>${esc(lf.title)}<div class="td-sub mono">${fmtDate(lf.date)}</div>` : '–'}</td>
+        </tr>
+      `;
+    }).join('');
+    tbody.querySelectorAll('[data-open]').forEach((b) => {
+      b.addEventListener('click', () => openDetail(b.dataset.open));
+    });
+  }
+
+  function renderFeed() {
+    const q = state.query.trim().toLowerCase();
+    const rows = (state.board.recentFeed || []).filter((item) => {
+      if (!q) return true;
+      return `${item.appTitle} ${item.kind} ${item.title} ${item.detail}`.toLowerCase().includes(q);
+    });
+    const listEl = document.getElementById('feedList');
+    listEl.innerHTML = rows.length ? rows.map((r) => `
+      <div class="feed-row">
+        <button class="feed-app" type="button" data-open="${esc(r.appSlug)}">${esc(r.appTitle)}</button>
+        <div>
+          <div class="feed-title"><span class="update-tag">${esc(r.kind)}</span>${esc(r.title)}</div>
+          <div class="feed-meta">${esc(r.detail)}${r.author ? ` (${esc(r.author)})` : ''}</div>
+        </div>
+        <div class="feed-date">${fmtDate(r.date)}</div>
+      </div>
+    `).join('') : '<div class="col-empty">Belum ada riwayat pengembangan yang cocok.</div>';
+    listEl.querySelectorAll('[data-open]').forEach((b) => {
+      b.addEventListener('click', () => openDetail(b.dataset.open));
+    });
+  }
+
+  function renderAll() {
+    renderTelemetryAndMeta();
+    document.getElementById('boardSection').hidden = state.view !== 'board';
+    document.getElementById('tableSection').hidden = state.view !== 'table';
+    document.getElementById('feedSection').hidden = state.view !== 'feed';
+    if (state.view === 'board') renderBoard();
+    if (state.view === 'table') renderTable();
+    if (state.view === 'feed') renderFeed();
+  }
+
+  function openDetail(slug) {
+    const app = state.board && state.board.apps.find((a) => a.slug === slug);
+    if (!app) return;
+    state.activeSlug = slug;
+    const isAdmin = Boolean(state.board.auth && state.board.auth.authenticated);
+    const colMap = Object.fromEntries(state.board.columns.map((c) => [c.id, c.title]));
+
+    document.getElementById('detailTitle').textContent = app.title;
+    document.getElementById('detailSubtitle').textContent = `${app.category} | ${colMap[app.stage] || app.stage} | ${app.totalCommits} commit / ${app.totalRuns} run`;
+
+    const hint = recoveryHint(app);
+    const diagHtml = app.hasError && app.errorSummary ? `
+      <div class="diag-box">
+        <div class="diag-title">Diagnostik Error: ${esc(app.errorSummary)}</div>
+        ${hint ? `<div class="diag-hint">${esc(hint)}</div>` : ''}
+      </div>
+    ` : '';
+
+    const stageButtonsHtml = isAdmin ? `
+      <div>
+        <div class="meta-k">Pindahkan Kolom Tahap</div>
+        <div class="stage-bar">
+          ${state.board.columns.map((c) => `<button class="stage-btn ${c.id === app.stage ? 'active' : ''}" type="button" data-move-stage="${esc(c.id)}">${esc(c.title)}</button>`).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const adminActionsHtml = isAdmin ? `
+      <div class="form-actions" style="justify-content:flex-start;margin-top:0">
+        <button class="btn" id="editAppOpenBtn" type="button">Edit Info, URL, atau Status Error</button>
+      </div>
+      <form id="addHistoryForm" class="meta-box form-stack">
+        <div class="meta-k">Catat Penambahan Fitur, Bug, atau Ide Baru</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="hKind">Jenis</label>
+            <select id="hKind">
+              <option value="fitur">Fitur Baru</option>
+              <option value="perbaikan">Perbaikan</option>
+              <option value="desain">Desain UI</option>
+              <option value="bug">Temuan Error / Bug</option>
+              <option value="ide">Ide / Brainstorm</option>
+              <option value="keamanan">Keamanan</option>
+              <option value="rilis">Rilis Produksi</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="hTitle">Judul Perubahan</label>
+            <input id="hTitle" required maxlength="200" placeholder="Tambah halaman laporan PDF">
+          </div>
+          <div class="field full">
+            <label for="hDetail">Detail (opsional)</label>
+            <input id="hDetail" maxlength="500" placeholder="Catatan teknis atau link referensi">
+          </div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Simpan ke Riwayat</button></div>
+      </form>
+    ` : '';
+
+    const historyHtml = (app.history || []).length ? app.history.map((h) => `
+      <div class="tl-item">
+        <span class="badge ${h.source === 'manual' ? 'ok' : h.source === 't3' ? 'info' : 'muted'}">${esc(h.kind)}</span>
+        <div class="tl-body">
+          <div class="tl-title">${esc(h.title)}</div>
+          <div class="tl-meta">${esc(h.detail)}${h.author ? ` | ${esc(h.author)}` : ''}${h.date ? ` | ${fmtDate(h.date)}` : ''}</div>
+        </div>
+      </div>
+    `).join('') : '<div class="col-empty">Belum ada riwayat commit atau catatan.</div>';
+
+    document.getElementById('detailBody').innerHTML = `
+      <p class="detail-desc">${esc(app.description)}</p>
+      ${diagHtml}
+      <div class="detail-grid">
+        <div class="meta-box">
+          <div class="meta-k">Status &amp; Health Live</div>
+          <div class="meta-v">${compactHealthChip(app)}<div class="meta-note">${esc(app.health?.detail || '')}</div></div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-k">Domain &amp; Repositori</div>
+          <div class="meta-v">
+            ${app.publicUrl ? `<div><a href="${esc(app.publicUrl)}" target="_blank" rel="noopener noreferrer">${esc(app.publicUrl)} ↗</a></div>` : '<div class="meta-note" style="margin-top:0">Belum dipublikasikan ke domain</div>'}
+            ${app.repoPath ? `<div class="meta-note mono">${esc(app.repoPath)}${app.branch ? ` (${esc(app.branch)})` : ''}</div>` : ''}
+          </div>
+        </div>
+      </div>
+      ${stageButtonsHtml}
+      ${adminActionsHtml}
+      <div>
+        <div class="meta-k">Riwayat Pengembangan (${(app.history || []).length} item terbaru)</div>
+        <div class="timeline">${historyHtml}</div>
+      </div>
+    `;
+
+    if (isAdmin) {
+      document.querySelectorAll('[data-move-stage]').forEach((btn) => {
+        btn.addEventListener('click', () => moveCard(app.slug, btn.dataset.moveStage));
+      });
+      document.getElementById('editAppOpenBtn').addEventListener('click', () => {
+        detailDialog.close();
+        openFormDialog(app);
+      });
+      document.getElementById('addHistoryForm').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const kind = document.getElementById('hKind').value;
+        const title = document.getElementById('hTitle').value.trim();
+        const detail = document.getElementById('hDetail').value.trim();
+        if (!title) return;
+        await apiPost('api/admin/history', { slug: app.slug, kind, title, detail });
+        openDetail(app.slug);
+      });
+    }
+
+    if (!detailDialog.open) detailDialog.showModal();
+  }
+
+  function openFormDialog(app = null) {
+    const stageSel = document.getElementById('fStage');
+    stageSel.innerHTML = state.board.columns.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('');
+
+    document.getElementById('formTitle').textContent = app ? `Edit ${app.title}` : 'Tambah Aplikasi atau Ide Baru';
+    document.getElementById('fSlug').value = app ? app.slug : '';
+    document.getElementById('fTitle').value = app ? app.title : '';
+    document.getElementById('fStage').value = app ? app.stage : 'brainstorm';
+    document.getElementById('fCategory').value = app ? app.category : 'Ide Baru';
+    document.getElementById('fStack').value = app ? app.stack : '';
+    document.getElementById('fUrl').value = app ? app.publicUrl : '';
+    document.getElementById('fDesc').value = app ? app.description : '';
+    document.getElementById('fErrNote').value = app ? (app.manualErrorNote || '') : '';
+    const delBtn = document.getElementById('deleteAppBtn');
+    delBtn.hidden = !app;
+    delBtn.onclick = async () => {
+      if (!app) return;
+      await apiDelete(`api/admin/apps?slug=${encodeURIComponent(app.slug)}`);
+      formDialog.close();
+    };
+    formDialog.showModal();
+  }
+
+  // Pointer drag-and-drop across Kanban columns via dedicated handle
+  function setupBoardDrag() {
+    let active = null;
+    const handles = document.querySelectorAll('.drag-handle');
+
+    handles.forEach((handle) => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || active) return;
+        const card = handle.closest('.app-card');
+        if (!card) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        active = {
+          pointerId: e.pointerId,
+          handle,
+          card,
+          slug: card.dataset.slug,
+          startX: e.clientX,
+          startY: e.clientY,
+          targetCol: null,
+        };
+        document.body.classList.add('is-dragging');
+        card.classList.add('is-grabbed');
+      });
+    });
+
+    function cleanup() {
+      if (!active) return;
+      document.body.classList.remove('is-dragging');
+      active.card.classList.remove('is-grabbed');
+      active.card.style.translate = '';
+      document.querySelectorAll('.col.is-drop-target').forEach((c) => c.classList.remove('is-drop-target'));
+      active = null;
+    }
+
+    document.addEventListener('pointermove', (e) => {
+      if (!active || e.pointerId !== active.pointerId) return;
+      const dx = e.clientX - active.startX;
+      const dy = e.clientY - active.startY;
+      active.card.style.translate = `${dx}px ${dy}px`;
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const col = hit ? hit.closest('.col[data-col]') : null;
+      document.querySelectorAll('.col.is-drop-target').forEach((c) => c.classList.remove('is-drop-target'));
+      if (col) {
+        col.classList.add('is-drop-target');
+        active.targetCol = col.dataset.col;
+      } else {
+        active.targetCol = null;
+      }
+    });
+
+    document.addEventListener('pointerup', async (e) => {
+      if (!active || e.pointerId !== active.pointerId) return;
+      const { slug, targetCol, card } = active;
+      const originCol = card.closest('.col[data-col]')?.dataset.col;
+      cleanup();
+      if (targetCol && targetCol !== originCol) {
+        await moveCard(slug, targetCol);
+      }
+    });
+
+    document.addEventListener('pointercancel', (e) => {
+      if (active && e.pointerId === active.pointerId) cleanup();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && active) cleanup();
+    });
+  }
+
+  async function apiPost(path, payload) {
+    const errBox = document.getElementById('errorBanner');
+    errBox.hidden = true;
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('errorText').textContent = data.error || `Gagal menyimpan perubahan (HTTP ${res.status}).`;
+      errBox.hidden = false;
+      throw new Error(data.error || 'Request failed');
+    }
+    if (data.board) {
+      state.board = data.board;
+      renderAll();
+    }
+    return data;
+  }
+
+  async function apiDelete(path) {
+    const res = await fetch(path, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.board) {
+      state.board = data.board;
+      renderAll();
+    }
+  }
+
+  async function moveCard(slug, stage) {
+    await apiPost('api/admin/move', { slug, stage, position: 0 });
+    if (detailDialog.open && state.activeSlug === slug) {
+      openDetail(slug);
+    }
+  }
+
+  async function loadBoard() {
+    const btn = document.getElementById('refreshBtn');
+    btn.classList.add('spin');
+    try {
+      const res = await fetch('api/board', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      state.board = data;
+      document.getElementById('errorBanner').hidden = true;
+      renderAll();
+    } catch (err) {
+      document.getElementById('errorText').textContent = `Gagal memuat board: ${err.message}. Pastikan server /development berjalan.`;
+      document.getElementById('errorBanner').hidden = false;
+    } finally {
+      btn.classList.remove('spin');
+    }
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click', loadBoard);
+  document.getElementById('retryBtn').addEventListener('click', loadBoard);
+  document.getElementById('probeBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('probeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Mengecek...';
+    try {
+      const res = await fetch('api/admin/probe', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        state.board = data;
+        renderAll();
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Probe Live';
+    }
+  });
+
+  document.getElementById('addAppBtn').addEventListener('click', () => openFormDialog(null));
+  document.getElementById('appForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    await apiPost('api/admin/apps', {
+      slug: document.getElementById('fSlug').value,
+      title: document.getElementById('fTitle').value,
+      stage: document.getElementById('fStage').value,
+      category: document.getElementById('fCategory').value,
+      stack: document.getElementById('fStack').value,
+      publicUrl: document.getElementById('fUrl').value,
+      description: document.getElementById('fDesc').value,
+      manualErrorNote: document.getElementById('fErrNote').value,
+    });
+    formDialog.close();
+  });
+
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    state.query = e.target.value;
+    renderAll();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      }
+    }
+  });
+
+  document.querySelectorAll('#filterPills [data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#filterPills [data-filter]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.filter = btn.dataset.filter;
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.view = btn.dataset.view;
+      document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
+      renderAll();
+    });
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  renderLoadingSkeleton();
+  loadBoard();
+})();
+</script>
+</body>
+</html>
