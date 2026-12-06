@@ -229,8 +229,78 @@ def _parse_trailing_exports(js_text):
     return destruct, reexports
 
 
+def _import_spec_to_destruct(spec_inside_braces):
+    """Convert ESM named import list `{a as b, c}` into JS object destructuring `{a:b,c}`."""
+    out = []
+    for raw in spec_inside_braces.split(","):
+        item = raw.strip()
+        if not item:
+            continue
+        parts = re.split(r"\s+as\s+", item, maxsplit=1)
+        if len(parts) == 2:
+            out.append(f"{parts[0].strip()}:{parts[1].strip()}")
+        else:
+            out.append(parts[0].strip())
+    return ",".join(out)
+
+
+def _rewrite_lazy_chunk_header(js_text, boot_index_map, bundle_href):
+    """Replace static boot imports in a lazy chunk's leading header with a single bundle import."""
+    m_map = re.match(r"^(const __vite__mapDeps=.*?=>i\.map\(i=>d\[i\]\);\s*)", js_text, re.S)
+    prefix = m_map.group(1) if m_map else ""
+    pos = m_map.end() if m_map else 0
+
+    kept_imports = []
+    boot_destructs = []
+    matched_any_boot = False
+
+    while pos < len(js_text):
+        m = re.match(r'\s*import\s*(?:(\{[^}]*\})\s*from\s*)?"(\./[^"]+\.js)"\s*;?', js_text[pos:])
+        if not m:
+            break
+        spec_braces = m.group(1)
+        target_rel = m.group(2)
+        target_bn = os.path.basename(target_rel)
+        if target_bn in boot_index_map:
+            matched_any_boot = True
+            if spec_braces:
+                destruct = _import_spec_to_destruct(spec_braces[1:-1])
+                if destruct:
+                    boot_destructs.append(f"const{{{destruct}}}=__nb.m{boot_index_map[target_bn]};")
+        else:
+            kept_imports.append(m.group(0).strip().rstrip(";") + ";")
+        pos += m.end()
+
+    if not matched_any_boot:
+        return js_text, False
+
+    body = js_text[pos:].lstrip("\r\n")
+    parts = [f'import*as __nb from"{bundle_href}";']
+    parts.extend(kept_imports)
+    if prefix:
+        parts.append(prefix.rstrip())
+    parts.extend(boot_destructs)
+    parts.append(body)
+    return "\n".join(parts), True
+
+
+def _restore_orig_js_if_present():
+    """Keep a pristine backup of original Vite .js chunks so re-running is deterministic and idempotent."""
+    assets_dir = os.path.join(CLIENT_DIR, "assets")
+    backup_dir = "/opt/nalar/client-orig-assets"
+    if not os.path.exists(backup_dir):
+        os.makedirs(backup_dir, exist_ok=True)
+        for p in glob.glob(os.path.join(assets_dir, "*.js")):
+            shutil.copy2(p, os.path.join(backup_dir, os.path.basename(p)))
+    else:
+        for old_bundle in glob.glob(os.path.join(assets_dir, "nalar-boot-core-*.js")):
+            os.remove(old_bundle)
+        for p in glob.glob(os.path.join(backup_dir, "*.js")):
+            shutil.copy2(p, os.path.join(assets_dir, os.path.basename(p)))
+
+
 def pack_boot_bundle():
-    """Bundle all ~195 boot JS chunks into 1 immutable asset + <script type=importmap>."""
+    """Bundle all ~195 boot JS chunks into 1 immutable file with zero data: URLs or importmaps."""
     assets_dir = os.path.join(CLIENT_DIR, "assets")
     index_html_path = os.path.join(CLIENT_DIR, "index.html")
     with open(index_html_path, "r", encoding="utf-8") as f:
@@ -279,16 +349,14 @@ def pack_boot_bundle():
     bundle_filename = f"nalar-boot-core-{bundle_hash}.js"
     bundle_path = os.path.join(assets_dir, bundle_filename)
     bundle_href = f"/assets/{bundle_filename}"
+    bundle_rel = f"./{bundle_filename}"
 
-    # Remove stale boot bundles from prior builds
     for old_bundle in glob.glob(os.path.join(assets_dir, "nalar-boot-core-*.js")):
         if os.path.basename(old_bundle) != bundle_filename:
             os.remove(old_bundle)
 
-    if not os.path.exists(bundle_path):
-        entry_code = "\n".join(f'export * as m{i} from "./{fn}";' for i, fn in enumerate(boot_list))
-        build_js = f"""
-const fs = require("fs");
+    entry_code = "\n".join(f'export * as m{i} from "./{fn}";' for i, fn in enumerate(boot_list))
+    build_js = f"""
 const path = require("path");
 const esbuild = require({json.dumps(esbuild_pkg)});
 const assetsDir = {json.dumps(assets_dir)};
@@ -312,30 +380,52 @@ esbuild.build({{
   }}]
 }}).catch(e => {{ console.error(e); process.exit(1); }});
 """
-        with tempfile.NamedTemporaryFile("w", suffix=".cjs", delete=False) as tf:
-            tf.write(build_js)
-            tf_path = tf.name
-        try:
-            subprocess.check_call(["node", tf_path])
-        finally:
-            if os.path.exists(tf_path):
-                os.remove(tf_path)
+    with tempfile.NamedTemporaryFile("w", suffix=".cjs", delete=False) as tf:
+        tf.write(build_js)
+        tf_path = tf.name
+    try:
+        subprocess.check_call(["node", tf_path])
+    finally:
+        if os.path.exists(tf_path):
+            os.remove(tf_path)
 
-    imports_map = {"nalar-boot-core": bundle_href}
+    # Point main entry directly at the packed core bundle (zero importmap, zero data: URLs)
+    updated_entry = re.sub(
+        r'P\(async\(\)=>\{let\{startup:e\}=await import\(["`]\./main-[^"`]+["`]\);return\{startup:e\}\},__vite__mapDeps\(\[[^\]]+\]\)\)',
+        f'P(async()=>{{let{{m0:{{startup:e}}}}=await import(`{bundle_rel}`);return{{startup:e}}}},[])',
+        entry_src,
+    )
+    if updated_entry != entry_src:
+        with open(entry_path, "w", encoding="utf-8") as f:
+            f.write(updated_entry)
+
+    # Rewrite static boot imports in lazy chunks to read from the already-cached core bundle
+    boot_index_map = {fn: i for i, fn in enumerate(boot_list)}
+    rewritten_lazy = 0
+    for path in sorted(glob.glob(os.path.join(assets_dir, "*.js"))):
+        bn = os.path.basename(path)
+        if bn in boot_index_map or bn == entry_name or bn == bundle_filename:
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            lazy_src = f.read()
+        new_lazy, changed = _rewrite_lazy_chunk_header(lazy_src, boot_index_map, bundle_rel)
+        if changed:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new_lazy)
+            rewritten_lazy += 1
+
+    # Replace original boot chunks on disk with tiny standard-ESM shims for any dynamic import() fallback
     bundled_paths = []
     for i, fn in enumerate(boot_list):
         destruct, reexports = parsed_exports[fn]
-        shim_js = f'import{{m{i} as m}}from"nalar-boot-core";const{{{",".join(destruct)}}}=m;export{{{",".join(reexports)}}};'
-        data_url = "data:text/javascript," + shim_js.replace("%", "%25").replace("#", "%23").replace("\n", "%0A")
-        url_path = f"/assets/{fn}"
-        imports_map[url_path] = data_url
-        bundled_paths.append(url_path)
+        shim_js = f'import{{m{i} as m}}from"{bundle_rel}";const{{{",".join(destruct)}}}=m;export{{{",".join(reexports)}}};\n'
+        with open(os.path.join(assets_dir, fn), "w", encoding="utf-8") as f:
+            f.write(shim_js)
+        bundled_paths.append(f"/assets/{fn}")
 
-    importmap_json = json.dumps({"imports": imports_map}, separators=(",", ":")).replace("</", "<\\/")
     bundled_set_json = json.dumps(bundled_paths, separators=(",", ":"))
     pack_block = (
         "<!-- nalar-boot-pack -->\n"
-        f'    <script type="importmap">{importmap_json}</script>\n'
         f"    <script>window.__NALAR_BUNDLED__=new Set({bundled_set_json});</script>\n"
         f'    <link rel="modulepreload" crossorigin href="{bundle_href}" />\n'
         "    <!-- /nalar-boot-pack -->"
@@ -349,10 +439,11 @@ esbuild.build({{
     with open(index_html_path, "w", encoding="utf-8") as f:
         f.write(html)
     sz_mb = os.path.getsize(bundle_path) / (1024 * 1024)
-    print(f"[brand] Packed {len(boot_list)} boot JS modules into {bundle_filename} ({sz_mb:.2f} MB)")
+    print(f"[brand] Packed {len(boot_list)} boot JS modules into {bundle_filename} ({sz_mb:.2f} MB); rewrote {rewritten_lazy} lazy chunks")
 
 
 if __name__ == "__main__":
+    _restore_orig_js_if_present()
     install_logo_assets()
     patch_js_assets()
     patch_index_html()
