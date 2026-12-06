@@ -77,6 +77,18 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # 4. Aset statis frontend NALAR (CSS/JS chunk, PWA manifest, ikon) tanpa redirect 302 Authelia
+    #    Mencegah error "Unable to preload CSS" saat cache browser/PWA memuat bundle sebelum sesi 2FA aktif.
+    #    Halaman utama (/), seluruh API, dan WebSocket tetap terkunci 2FA di nalar-app-https.
+    nalar-static-https:
+      entryPoints:
+        - https
+      rule: Host(`nalar.bangkit.io`) && (PathPrefix(`/assets/`) || Path(`/manifest.webmanifest`) || Path(`/nalar-logo.png`) || Path(`/apple-touch-icon.png`) || Path(`/favicon.ico`) || Path(`/favicon-16x16.png`) || Path(`/favicon-32x32.png`) || Path(`/icon-192x192.png`) || Path(`/icon-512x512.png`))
+      service: nalar-engine-service
+      priority: 100
+      tls:
+        certResolver: letsencrypt
+
   services:
     nalar-authelia-service:
       loadBalancer:
