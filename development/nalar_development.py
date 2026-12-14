@@ -313,8 +313,8 @@ CURATED_APPS = {
     },
     "bank-ide-inspirasi": {
         "title": "Bank Ide & Inspirasi Project",
-        "tagline": "Katalog Master 85+ Referensi, 8 Pilar & Vector RAG",
-        "description": "Repositori kurasi terindeks Graphify dan nalar-vector berisi referensi arsitektur, AI agent, UI anti-slop, keamanan, dan otomasi video.",
+        "tagline": "Katalog Master 90+ Referensi, 8 Pilar, Graphify 181 Node & Vector RAG",
+        "description": "Repositori kurasi terindeks Graphify dan nalar-vector berisi referensi arsitektur, AI agent, UI anti-slop, produksi musik AI, keamanan, dan otomasi video.",
         "category": "Riset & Ide",
         "stack": "Markdown · Graphify · nalar-vector",
         "public_url": "",
@@ -373,6 +373,29 @@ CURATED_APPS = {
         "stack": "T3 Project · Research",
         "public_url": "",
         "default_stage": "brainstorm",
+    },
+    "ai-music-studio": {
+        "title": "AI Music Studio (Suno-Class)",
+        "tagline": "Studio Generasi Lagu Penuh Vokal + Instrumen Berbasis Open-Source Gratis",
+        "description": "Blueprint aplikasi studio musik AI pembuat lagu utuh berlirik ([Verse]/[Chorus], 48 kHz stereo, cover, & stem split) berbasis ACE-Step 1.5 (MIT), ACE-Music-V1-Flash, HeartMuLa (Apache-2.0), dan VoltAgent suno/DESIGN.md.",
+        "category": "AI Audio & Studio",
+        "stack": "ACE-Step 1.5 MIT · ACE-Music-V1-Flash · HeartMuLa · Suno DESIGN.md",
+        "public_url": "",
+        "repo_path": "/data/t3/scratch/2026-11-20-bank-ide-inspirasi-project-739838b0",
+        "default_stage": "brainstorm",
+        "seed_idea": True,
+        "seed_position": -1,
+        "seed_history": [
+            {
+                "id": "seed-suno-research-20261214",
+                "source": "seed",
+                "kind": "Ide",
+                "title": "Riset Suno-Class Full-Song AI: ACE-Step 1.5 (15.9k stars MIT gratis komersial), ACE-Music-V1-Flash (#1 WildSongBench), HeartMuLa (Apache-2.0) & YuE2",
+                "detail": "Pilar 05 Bagian 16 | Terindeks di KATALOG-INSPIRASI.md, Graphify (181 node) & nalar-vector",
+                "date": "2026-12-14T03:45:00Z",
+                "author": "NALAR Research",
+            }
+        ],
     },
 }
 
@@ -916,6 +939,24 @@ def discover_raw_apps(workspace_dir: Path, t3_dir: Path, t3_by_root: dict, bank_
             "is_custom": False,
         }
 
+    for slug, seed in CURATED_APPS.items():
+        if seed.get("seed_idea") and slug not in discovered:
+            discovered[slug] = {
+                "slug": slug,
+                "title": seed["title"],
+                "tagline": seed.get("tagline") or "",
+                "description": seed.get("description") or "",
+                "category": seed.get("category") or "Riset & Ide",
+                "stack": seed.get("stack") or "Direncanakan",
+                "public_url": seed.get("public_url") or "",
+                "repo_path": seed.get("repo_path") or "",
+                "default_stage": seed.get("default_stage") or "brainstorm",
+                "position": seed.get("seed_position", 0),
+                "seed_history": list(seed.get("seed_history") or []),
+                "threads": [],
+                "is_custom": False,
+            }
+
     return discovered
 
 
@@ -1115,12 +1156,14 @@ class BoardStore:
                 )
             if slug == "bank-ide-inspirasi" and repo_path:
                 history.extend(parse_catalog_milestones(Path(repo_path)))
+            if item.get("seed_history"):
+                history.extend(item["seed_history"])
 
             history.sort(key=lambda h: h.get("date") or "", reverse=True)
 
             latest_feature = None
             for h in history:
-                if h["source"] in ("manual", "git", "t3"):
+                if h["source"] in ("manual", "git", "t3", "seed"):
                     latest_feature = h
                     break
 

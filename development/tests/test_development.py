@@ -55,8 +55,10 @@ class DevelopmentHubDiscoveryTest(unittest.TestCase):
             ])
             apps_by_slug = {app["slug"]: app for app in board["apps"]}
             self.assertGreater(len(apps_by_slug), 20)
-            for expected in ("jagat", "gentra", "sawala", "galur", "bank-ide-inspirasi"):
+            for expected in ("jagat", "gentra", "sawala", "galur", "bank-ide-inspirasi", "ai-music-studio"):
                 self.assertIn(expected, apps_by_slug)
+            self.assertEqual(apps_by_slug["ai-music-studio"]["stage"], "brainstorm")
+            self.assertIn("ACE-Step 1.5", apps_by_slug["ai-music-studio"]["latestFeature"]["title"])
 
             self.assertGreater(board["summary"]["totalCommits"], 100)
             raw_json = json.dumps(board, ensure_ascii=False)
